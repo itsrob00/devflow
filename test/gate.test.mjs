@@ -6,7 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { isApproval } from '../plugin/scripts/devflow-lib.mjs'
-import { check, editedPaths, pushRule } from '../plugin/scripts/devflow-guard.mjs'
+import { check, editedPaths, flowOf, marksIntent, pushRule } from '../plugin/scripts/devflow-guard.mjs'
 import { devflow as script, guard, readJson, sandbox, write } from './helpers.mjs'
 
 function project () {
@@ -149,4 +149,16 @@ test('the edit hook is installed for Codex on its patch tool, and not for Cursor
   assert.equal(s.run('install', '--agent', 'cursor').status, 0)
   const cursor = readJson(path.join(s.home, '.cursor', 'hooks.json')).hooks.preToolUse
   assert.deepEqual(cursor.map(h => h.matcher), ['Shell'])
+})
+
+test('devflow intent and devflow flow are seen when the path uses Windows backslashes', () => {
+  for (const cmd of [
+    'node "C:\\Users\\Rob\\.claude\\plugins\\devflow\\scripts\\devflow.mjs" intent',
+    "node 'C:\\Users\\Rob\\devflow\\scripts\\devflow.mjs' intent",
+    'node "C:/Users/Rob/devflow/scripts/devflow.mjs" intent',
+    'node "/home/rob/devflow/scripts/devflow.mjs" intent'
+  ]) assert.ok(marksIntent(cmd), cmd)
+  assert.ok(!marksIntent('node "C:\\Users\\Rob\\scripts\\devflow.mjs" flows'))
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'devflow-win-'))
+  assert.equal(flowOf(root, 'node "C:\\Users\\Rob\\scripts\\devflow.mjs" flow new feature "Fix login"'), 'fix-login')
 })

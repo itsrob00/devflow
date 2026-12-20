@@ -269,7 +269,7 @@ function rules () {
 }
 
 function intentCommand () {
-  return `devflow's intent command is \`node "${path.join(PLUGIN, 'scripts', 'devflow.mjs')}" intent\`, run from the project root.`
+  return `devflow's intent command is \`node "${path.join(PLUGIN, 'scripts', 'devflow.mjs').replace(/\\/g, '/')}" intent\`, run from the project root.`
 }
 
 // The flow this conversation is linked to, if it is still running.
