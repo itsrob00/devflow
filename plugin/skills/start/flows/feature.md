@@ -1,6 +1,6 @@
 # Feature flow
 
-Steps 1 to 3 end at the one stop. Steps 4 to 7 run on the go, without waiting. Everything this flow writes for people, such as the plan, commit messages and the pull request body, follows `write`.
+Steps 1 to 3 end at the one stop. Steps 4 to 7 run once the user approves, without waiting. Everything this flow writes for people, such as the plan, commit messages and the pull request body, follows `write`.
 
 1. **Understand.** `understand`. Keep its three or four lines for the plan.
 2. **Decide.** `decide`. For a decision that needs a runnable answer, `prototype`. For one that waits on docs or an API fact, `research` in the background.

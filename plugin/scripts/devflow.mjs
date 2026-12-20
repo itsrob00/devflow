@@ -6,17 +6,18 @@
 //   devflow flow set <id> key=value... update a saved flow: step, next, branch, tickets, pr, title, status, flow
 //   devflow flow show <id>             everything a session needs to continue that flow, and nothing from the others
 //   devflow flow done <id>             mark a flow finished
-//   devflow intent                     after showing an intent: the user's next message, if it is go, approves it
+//   devflow intent                     after showing an intent: the user's answer lets the agent approve it
+//   devflow approve                    after the user's answer approves the intent, in any words: lifts the stop
 //   devflow session                    SessionStart hook: the baseline and no-comments rule, then the linked flow or the flows to continue
-//   devflow active                     UserPromptSubmit hook: opens the gate on go, and reminds the agent of the linked flow
+//   devflow active                     UserPromptSubmit hook: lets the agent approve once the user answers an intent, and reminds the agent of the linked flow
 // The third hook, devflow-guard.mjs, links a conversation to the flow its devflow flow commands work on, marks the
-// gate when devflow intent runs, and holds edits until the go.
+// gate when devflow intent runs, and holds edits until devflow approve runs after the user's answer.
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { ADAPTERS } from './devflow-adapters.mjs'
-import { AGENTS, APPROVAL, FLOW_ID, agentFor, currentAgent, gateHeld, hookAgent, hookPayload, isApproval, linkedFlow, loadSettings, newFlowId, projectRoot, readGate, setFlowApproved, writeGate } from './devflow-lib.mjs'
+import { AGENTS, FLOW_ID, agentFor, currentAgent, gateHeld, hookAgent, hookPayload, linkedFlow, loadSettings, newFlowId, projectRoot, readGate, writeGate } from './devflow-lib.mjs'
 
 // Hooks read their payload once here; the project folder comes from it, or from where the command runs.
 const HOOKS = ['session', 'active']
@@ -300,21 +301,18 @@ function hookInput () {
   try { return JSON.parse(fs.readFileSync(0, 'utf8')) || {} } catch { return {} }
 }
 
-// The gate on each message: go right after a shown intent approves it, for this conversation and its flow. Any other
-// message closes a pending intent, so a correction needs a revised one. A conversation already approved stays so
-// until a message that isn't go.
+// The gate on each message: the user's answer to a shown intent lets the agent approve it with devflow approve, so any
+// wording can approve. A message in an approved conversation closes the approval, so new work needs a new intent.
+const REPLIED = "devflow: the user answered your intent. If the answer approves it, in any words, run devflow's intent command with approve in place of intent, then build it as the main agent through to its handoff. The approval covers commits, pushing the branch and opening the pull request; merging stays with the user. If the answer changes anything or leaves a question open, show a revised intent, run devflow intent, and wait."
+
 function gate () {
   if (!gateHeld(hookFrom, loadSettings(root))) return null
   const was = readGate(root, input.session_id)
-  const go = isApproval(input.prompt)
-  if (go && was) {
-    writeGate(root, input.session_id, 'approved')
-    const id = linkedFlow(root, input.session_id)
-    setFlowApproved(root, id, true)
-    return 'devflow: the user said go. Build the intent you showed, as the main agent, through to its handoff. The go covers commits, pushing the branch and opening the pull request; merging stays with the user.'
+  if (was === 'intent' || was === 'replied') {
+    writeGate(root, input.session_id, 'replied')
+    return REPLIED
   }
   if (was) writeGate(root, input.session_id, null)
-  if (go) return `devflow: the user said ${APPROVAL}, but no intent is waiting for it. Show the intent again, run devflow intent, and wait.`
   return null
 }
 
@@ -329,7 +327,11 @@ function active () {
 }
 
 function intent () {
-  console.log(`Intent shown. End your turn: a reply of ${APPROVAL} approves it.`)
+  console.log('Intent shown. End your turn and wait for the user to answer it.')
+}
+
+function approve () {
+  console.log('Approved. Build the intent.')
 }
 
 const [cmd, ...args] = process.argv.slice(2)
@@ -339,7 +341,8 @@ else if (cmd === 'flow') flow(args)
 else if (cmd === 'session') session()
 else if (cmd === 'active') active()
 else if (cmd === 'intent') intent()
+else if (cmd === 'approve') approve()
 else {
-  console.error('usage: devflow settings | flows | flow new|set|show|done ... | intent')
+  console.error('usage: devflow settings | flows | flow new|set|show|done ... | intent | approve')
   process.exit(2)
 }

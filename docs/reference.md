@@ -8,8 +8,8 @@ Set these in `/plugin`, under devflow, Configure options. Saying otherwise in yo
 
 | Setting | Default | What it does |
 |---|---|---|
-| Git safety hook | on | While a flow is running in the conversation, blocks a force push, a push to the default branch (and any push before your go), `reset --hard`, `clean -f`, `branch -D`, and commands that discard the whole working tree (`checkout .`, `restore .`, `checkout -f`, `switch --discard-changes`). The agent gives you the command to run instead. Conversations not on a flow aren't affected. |
-| Stop before changes | on | The agent shows what it will change and waits for you to reply `go` before it edits a file or commits. In Claude Code and Codex a hook holds this: before the go, edits outside `.devflow/` and prototypes are refused, and so are `git add`, `commit`, `push` and other git writes. Your go covers the rest of the work, including pushing the branch and opening the pull request. Off, or on Cursor and OpenCode: only the written rule asks the agent to wait. |
+| Git safety hook | on | While a flow is running in the conversation, blocks a force push, a push to the default branch (and any push before you approve), `reset --hard`, `clean -f`, `branch -D`, and commands that discard the whole working tree (`checkout .`, `restore .`, `checkout -f`, `switch --discard-changes`). The agent gives you the command to run instead. Conversations not on a flow aren't affected. |
+| Stop before changes | on | The agent shows what it will change and waits for you to approve, in any words, before it edits a file or commits. The intent suggests replying `Build`. In Claude Code and Codex a hook holds this: until you have answered the intent and the agent has read your answer as approval and run `devflow approve`, edits outside `.devflow/` and prototypes are refused, and so are `git add`, `commit`, `push` and other git writes. Your approval covers the rest of the work, including pushing the branch and opening the pull request. Off, or on Cursor and OpenCode: only the written rule asks the agent to wait. |
 | No code comments | on | The agent adds no comments or docstrings to code it writes or edits, unless you ask. It leaves existing comments alone unless a change makes them wrong. |
 | devflow baseline | on | Loads the baseline into every session, so plain requests are worked by its rules and steps. Off: only flows carry devflow's rules. |
 | Adversarial review | risky changes | When two fresh subagents try to break the change, keeping only findings a run proves: on risky changes (auth, permissions, payments, data migration or deletion, concurrency, public APIs), always, or never. |
@@ -37,7 +37,7 @@ The skills behind the steps are commands too. Run any of them by itself, with or
 | `/devflow:prototype` | Answers one design question with throwaway code. |
 | `/devflow:research` | Investigates a question in primary sources, in the background, and saves findings with citations. |
 | `/devflow:shape` | Sketches types, signatures and module boundaries before any code. |
-| `/devflow:plan` | Writes the plan, cuts a large job into tickets, and waits for your go. |
+| `/devflow:plan` | Writes the plan, cuts a large job into tickets, and waits for your approval. |
 | `/devflow:build` | Builds an approved plan test-first, directly or through subagents. |
 | `/devflow:diagnose` | Finds the cause of a bug or slowdown, then fixes it with a regression test. |
 | `/devflow:review` | Reviews a branch against the project's standards and against its plan. |
@@ -54,9 +54,9 @@ devflow installs three hooks. All are small local scripts, listed in `plugin/hoo
 
 | When | Script | What it does |
 |---|---|---|
-| Before each shell command and file edit | `devflow-guard.mjs` | Links the conversation to a flow when the command is a `devflow flow` command, and marks a shown intent when it is `devflow intent`. Before your go, refuses edits and git writes in the project. Then, only in a conversation on a flow, the git safety hook. |
+| Before each shell command and file edit | `devflow-guard.mjs` | Links the conversation to a flow when the command is a `devflow flow` command, and marks a shown intent when it is `devflow intent`. When it is `devflow approve`, approves the intent for the conversation and its flow, but only after you have answered it. Before that, refuses edits and git writes in the project. Then, only in a conversation on a flow, the git safety hook. |
 | Session start, and after compaction | `devflow.mjs session` | Loads the devflow baseline and the no-comments rule, each if its setting is on. Then the flow the conversation is on, or one line when the project has unfinished flows. |
-| Each message you send | `devflow.mjs active` | When the message is `go` right after a shown intent, approves it for the conversation and its flow. Any other message closes a waiting intent. Then reminds the agent which flow and step the conversation is on. |
+| Each message you send | `devflow.mjs active` | When the message answers a shown intent, tells the agent to run `devflow approve` if your answer approves it, in any words, or to show a revised intent if it doesn't. A message in an approved conversation closes the approval, so new work gets a new intent. Then reminds the agent which flow and step the conversation is on. |
 
 ## Changing devflow
 
@@ -102,3 +102,4 @@ devflow saves every flow in the project under `.devflow/flows/` (git-ignored): i
 - From 1.3.6 a plan lists what it leaves out under Not doing, and prove builds a verification skill only when you pull it in from there.
 - From 1.3.7 every change stops once: the agent shows an intent (Outcome, Changes, Decisions, Verification) and waits for you to reply `go`. Plain requests stop too, and the Bug flow always stops after Diagnose. Your go covers pushing the branch and opening the pull request. A flow approved before 1.3.7 shows its intent again before it changes more files.
 - From 1.3.8 devflow sees its intent and flow commands when the path uses Windows backslashes, so a go on Windows approves the intent.
+- From 1.3.9 the intent ends with "Reply Build to build it.", but any reply that approves it works. The agent reads your answer and runs `devflow approve` to lift the stop; it can't do that before you answer.
