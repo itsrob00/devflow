@@ -10,7 +10,7 @@
     {
       "name": "devflow",
       "source": "./plugin",
-      "description": "Picks the right flow for a task (small change, feature, bug, big job), runs each step's skill, stops once to show the plan, then builds, proves and ships."
+      "description": "Picks the right flow for a task (feature or bug), runs each step's skill, stops once to show the plan, then builds, proves and ships."
     }
   ]
 }

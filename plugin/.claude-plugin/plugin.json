@@ -1,8 +1,8 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "devflow",
-  "version": "1.3.2",
-  "description": "Rob's development workflow: an always-on baseline of rules for plain requests, and flows you start by command (small change, feature, bug, big job) that stop once to show the plan, then build, prove and ship. Includes a git safety hook.",
+  "version": "1.3.3",
+  "description": "Rob's development workflow: an always-on baseline of rules for plain requests, and two flows you start by command (feature and bug) that stop once to show the plan, then build, prove and ship. Includes a git safety hook.",
   "author": {
     "name": "Rob"
   },
@@ -36,7 +36,7 @@
     "adversarial_review": {
       "type": "string",
       "title": "Adversarial review",
-      "description": "When a flow sends two fresh subagents to try to break the change. risky changes: auth, permissions, payments, data migration or deletion, concurrency, public APIs. always: every feature and big job. never: skip it.",
+      "description": "When a flow sends two fresh subagents to try to break the change. risky changes: auth, permissions, payments, data migration or deletion, concurrency, public APIs. always: every feature. never: skip it.",
       "options": [
         "risky changes",
         "always",

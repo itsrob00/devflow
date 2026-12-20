@@ -40,6 +40,19 @@ test("each entry point keeps $ARGUMENTS as a hint and takes the task from the us
   }
 })
 
+test('the README image shows the steps each flow has, in order', () => {
+  const all = texts()
+  const svg = fs.readFileSync(new URL('../docs/flows.svg', import.meta.url), 'utf8')
+  const baseline = fs.readFileSync(new URL('../plugin/baseline.md', import.meta.url), 'utf8').split('## A request with no flow')[1]
+  for (const [flow, text] of [['baseline', baseline], ['feature', all['start/flows/feature.md']], ['bug', all['start/flows/bug.md']]]) {
+    const steps = [...text.matchAll(/^(\d+\. )\*\*(\w+)/gm)].map(m => m[1] + m[2])
+    const group = svg.split(`<g id="flow-${flow}">`)[1].split('</g>')[0]
+    const shown = [...group.matchAll(/class="name step">([^<]+)</g)].map(m => m[1])
+    assert.ok(steps.length >= 3, flow)
+    assert.deepEqual(shown, steps, flow)
+  }
+})
+
 test('no skill starts by itself: every one waits for its command', () => {
   for (const [name, text] of Object.entries(texts())) {
     if (name.endsWith('/SKILL.md')) assert.match(text, /^disable-model-invocation: true$/m, name)
@@ -49,7 +62,7 @@ test('no skill starts by itself: every one waits for its command', () => {
 test('every skill a flow names exists, and only the entry points and flow files name another skill by its file', () => {
   const all = texts()
   const skills = new Set(Object.keys(all).filter(n => n.endsWith('/SKILL.md')).map(n => n.split('/')[0]))
-  for (const flow of ['small', 'feature', 'bug', 'big']) {
+  for (const flow of ['feature', 'bug']) {
     const text = all[`start/flows/${flow}.md`]
     assert.ok(text, flow)
     for (const [, name] of text.matchAll(/`([a-z]+)`/g)) assert.ok(skills.has(name), `${flow}.md names ${name}`)
@@ -62,13 +75,13 @@ test('every skill a flow names exists, and only the entry points and flow files 
 
 test('every flow has its plan, commit messages and pull request body written to the write standard', () => {
   const all = texts()
-  for (const flow of ['small', 'feature', 'bug', 'big']) assert.match(all[`start/flows/${flow}.md`], /commit messages and the pull request body, follows `write`/, flow)
+  for (const flow of ['feature', 'bug']) assert.match(all[`start/flows/${flow}.md`], /commit messages and the pull request body, follows `write`/, flow)
 })
 
-test('each flow with a plan stops once for the go, and the small change has no stop', () => {
+test('each flow with a plan stops once for the go, and a small change needs no flow', () => {
   const all = texts()
-  for (const flow of ['feature', 'big']) assert.match(all[`start/flows/${flow}.md`], /wait for the user's go/, flow)
+  assert.match(all['start/flows/feature.md'], /wait for the user's go/)
   assert.match(all['start/flows/bug.md'], /only for a fix that is more than a small change/)
-  assert.match(all['start/flows/small.md'], /No plan and no stop/)
-  assert.match(all['start/flows/big.md'], /No pull request per ticket/)
+  assert.match(all['start/SKILL.md'], /A small change needs no flow/)
+  assert.match(all['start/flows/feature.md'], /No pull request per ticket/)
 })

@@ -38,7 +38,7 @@ test('install --agent codex puts every file where Codex reads it and records the
   assert.ok(start.includes(path.join(skills, 'devflow-x', 'SKILL.md')))
   assert.ok(start.includes(path.join(skills, 'devflow-start', 'flows')))
   assert.ok(start.includes('`$devflow-continue`'))
-  for (const f of ['small', 'feature', 'bug', 'big']) assert.ok(fs.existsSync(path.join(skills, 'devflow-start', 'flows', `${f}.md`)))
+  for (const f of ['feature', 'bug']) assert.ok(fs.existsSync(path.join(skills, 'devflow-start', 'flows', `${f}.md`)))
 
   const hooks = readJson(path.join(s.home, '.codex', 'hooks.json')).hooks
   const command = (event, i = 0) => hooks[event][i].hooks[0].command
@@ -73,7 +73,7 @@ test('install --agent codex puts every file where Codex reads it and records the
   const onDisk = new Set(Object.entries(tree(s.home)).filter(([, v]) => v !== null).map(([p]) => path.join(s.home, p)).filter(p => p !== s.userRecord))
   assert.deepEqual([...recorded].sort(), [...onDisk].sort())
   assert.ok(entry.files.includes(path.join(s.home, '.codex', 'rules', 'devflow.rules')))
-  assert.ok(entry.files.includes(path.join(skills, 'devflow-start', 'flows', 'big.md')))
+  assert.ok(entry.files.includes(path.join(skills, 'devflow-start', 'flows', 'feature.md')))
   assert.deepEqual(entry.blocks.map(b => b.file).sort(), [path.join(s.home, '.codex', 'AGENTS.md'), path.join(s.home, '.codex', 'hooks.json')].sort())
 })
 

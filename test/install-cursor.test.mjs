@@ -23,7 +23,7 @@ test('install --agent cursor puts every file where Cursor reads it and records t
   assert.ok(start.includes(`node "${path.join(runtime(s.home), 'devflow.mjs')}"`))
   assert.ok(start.includes(path.join(skills, 'devflow-x', 'SKILL.md')))
   assert.ok(start.includes('`/devflow-continue`'))
-  for (const f of ['small', 'feature', 'bug', 'big']) assert.ok(fs.existsSync(path.join(skills, 'devflow-start', 'flows', `${f}.md`)))
+  for (const f of ['feature', 'bug']) assert.ok(fs.existsSync(path.join(skills, 'devflow-start', 'flows', `${f}.md`)))
 
   const hooks = readJson(path.join(s.home, '.cursor', 'hooks.json'))
   assert.equal(hooks.version, 1)

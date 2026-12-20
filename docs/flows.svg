@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 1210" width="860" height="1210" role="img" aria-labelledby="title desc">
+<title id="title">devflow, step by step</title>
+<desc id="desc">The steps of the baseline, the Feature flow and the Bug flow, with an arrow on the steps that may need you.</desc>
+<defs>
+<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0"/></filter>
+<radialGradient id="shade" cx=".3" cy=".4" r=".8"><stop offset=".4" stop-opacity="0"/><stop offset="1" stop-opacity=".45"/></radialGradient>
+<clipPath id="card"><rect width="860" height="1210" rx="14"/></clipPath>
+</defs>
+<style>text{font-family:Inter,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#f2f2f0}.bar,.code,.name,.desc,.src,.stop,.prompt{font-family:"DejaVu Sans Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.term{fill:#121213;stroke:#333336}.h1{font-size:72px;font-weight:800;letter-spacing:-3px}.prompt{font-size:58px;font-weight:600;letter-spacing:0;fill:#8b8b88}.cur{font-size:50px;letter-spacing:0;fill:#5a5a58}.pitch{font-size:25px;font-weight:700}.sub{font-size:17.5px;fill:#b8b8b4}.tier{font-size:20px;font-weight:700}.bar{font-size:15px;fill:#a3a3a0}.code,.name{font-size:16.5px;fill:#f2f2f0}.cmd{font-weight:700}.desc{font-size:15.5px;fill:#b8b8b4}.src{font-size:15px}.stop{font-size:12.5px;font-weight:700}</style>
+<g clip-path="url(#card)"><rect width="860" height="1210" fill="#0b0b0c"/><rect width="860" height="1210" filter="url(#grain)" opacity=".16"/><rect width="860" height="1210" fill="url(#shade)"/></g>
+<rect x=".5" y=".5" width="859" height="1209" rx="14" fill="none" stroke="#333336"/>
+<text x="28" y="88" class="h1"><tspan class="prompt">&gt;</tspan><tspan dx="10">devflow</tspan><tspan class="cur" dx="5" dy="-9">█</tspan></text>
+<text x="28" y="134" class="pitch">Plan it, <tspan style="fill:#d9c58f">approve it once</tspan>, get it back <tspan style="fill:#9be37a">proven</tspan>.</text>
+<text x="28" y="164" class="sub">The agent does every step. <tspan class="cmd" style="fill:#d9c58f">▸</tspan> marks the ones that may need you.</text>
+<g id="flow-baseline">
+<rect x="24" y="188" width="812" height="280" rx="10" class="term"/>
+<path d="M24 226h812" stroke="#2a2a2c"/>
+<text x="42" y="213" class="bar">baseline</text>
+<text x="818" y="213" class="bar" text-anchor="end">always on</text>
+<text x="42" y="260" class="code"><tspan class="cmd">&gt; just ask</tspan></text>
+<text x="44" y="292" class="code" style="fill:#9be37a">✓</text>
+<text x="70" y="292" class="name step">1. Say</text>
+<text x="224" y="292" class="desc">the goal and the smallest change to meet it</text>
+<text x="44" y="322" class="code" style="fill:#9be37a">✓</text>
+<text x="70" y="322" class="name step">2. Read</text>
+<text x="224" y="322" class="desc">the code it touches, before changing it</text>
+<text x="44" y="352" class="code" style="fill:#d9c58f">▸</text>
+<text x="70" y="352" class="name step">3. Ask</text>
+<text x="224" y="352" class="desc">at most once, only what needs your call</text>
+<text x="44" y="382" class="code" style="fill:#9be37a">✓</text>
+<text x="70" y="382" class="name step">4. Build</text>
+<text x="224" y="382" class="desc">test first when behaviour changes</text>
+<text x="44" y="412" class="code" style="fill:#9be37a">✓</text>
+<text x="70" y="412" class="name step">5. Prove</text>
+<text x="224" y="412" class="desc">run it the way a user would</text>
+<text x="44" y="442" class="code" style="fill:#d9c58f">▸</text>
+<text x="70" y="442" class="name step">6. Report</text>
+<text x="224" y="442" class="desc">what changed, the evidence, what is left</text>
+</g>
+<g id="flow-feature">
+<rect x="24" y="486" width="812" height="402" rx="10" class="term"/>
+<path d="M24 524h812" stroke="#2a2a2c"/>
+<text x="42" y="511" class="bar">feature flow</text>
+<text x="42" y="558" class="code"><tspan class="cmd">&gt; /devflow:start</tspan></text>
+<text x="44" y="590" class="code" style="fill:#9be37a">✓</text>
+<text x="70" y="590" class="name step">1. Understand</text>
+<text x="224" y="590" class="desc">how the code works, what could go wrong</text>
+<text x="44" y="620" class="code" style="fill:#d9c58f">▸</text>
+<text x="70" y="620" class="name step">2. Decide</text>
+<text x="224" y="620" class="desc">look up facts, ask only what is yours</text>
+<text x="44" y="650" class="code" style="fill:#9be37a">✓</text>
+<text x="70" y="650" class="name step">3. Shape</text>
+<text x="224" y="650" class="desc">types and module boundaries, before code</text>
+<text x="44" y="680" class="code" style="fill:#d9c58f">▸</text>
+<text x="70" y="680" class="name step">4. Plan</text>
+<text x="224" y="680" class="desc">what gets built, how it will be proven</text>
+<text x="44" y="710" class="code" style="fill:#9be37a">✓</text>
+<text x="70" y="710" class="name step">5. Build</text>
+<text x="224" y="710" class="desc">a failing test, then the code to pass it</text>
+<text x="44" y="740" class="code" style="fill:#9be37a">✓</text>
+<text x="70" y="740" class="name step">6. Review</text>
+<text x="224" y="740" class="desc">two fresh agents: standards and plan</text>
+<text x="44" y="770" class="code" style="fill:#9be37a">✓</text>
+<text x="70" y="770" class="name step">7. Check</text>
+<text x="224" y="770" class="desc">what else it could break</text>
+<text x="44" y="800" class="code" style="fill:#9be37a">✓</text>
+<text x="70" y="800" class="name step">8. Prove</text>
+<text x="224" y="800" class="desc">drive the running app like a user</text>
+<text x="44" y="830" class="code" style="fill:#d9c58f">▸</text>
+<text x="70" y="830" class="name step">9. Ship</text>
+<text x="224" y="830" class="desc">one pull request, with the evidence</text>
+<text x="70" y="864" class="desc">Large job? The plan cuts it into tickets, built in parallel.</text>
+</g>
+<g id="flow-bug">
+<rect x="24" y="906" width="812" height="280" rx="10" class="term"/>
+<path d="M24 944h812" stroke="#2a2a2c"/>
+<text x="42" y="931" class="bar">bug flow</text>
+<text x="42" y="978" class="code"><tspan class="cmd">&gt; /devflow:start</tspan></text>
+<text x="44" y="1010" class="code" style="fill:#9be37a">✓</text>
+<text x="70" y="1010" class="name step">1. Diagnose</text>
+<text x="224" y="1010" class="desc">reproduce it, prove the cause with a run</text>
+<text x="44" y="1040" class="code" style="fill:#d9c58f">▸</text>
+<text x="70" y="1040" class="name step">2. Stop</text>
+<text x="224" y="1040" class="desc">only when the fix is not a small one</text>
+<text x="44" y="1070" class="code" style="fill:#9be37a">✓</text>
+<text x="70" y="1070" class="name step">3. Fix</text>
+<text x="224" y="1070" class="desc">a regression test, then the root cause</text>
+<text x="44" y="1100" class="code" style="fill:#9be37a">✓</text>
+<text x="70" y="1100" class="name step">4. Check</text>
+<text x="224" y="1100" class="desc">what else the fix could break</text>
+<text x="44" y="1130" class="code" style="fill:#9be37a">✓</text>
+<text x="70" y="1130" class="name step">5. Prove</text>
+<text x="224" y="1130" class="desc">replay the original bug, see it gone</text>
+<text x="44" y="1160" class="code" style="fill:#d9c58f">▸</text>
+<text x="70" y="1160" class="name step">6. Ship</text>
+<text x="224" y="1160" class="desc">a commit that names the cause</text>
+</g>
+</svg>

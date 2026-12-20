@@ -1,0 +1,3 @@
+# Two flows, with the plan deciding the size
+
+Up to 1.3.2 devflow had four flows: small, feature, bug and big. Big had the same nine steps as feature and differed only in how the plan was cut and built, and small repeated what the baseline already asks of every request. From 1.3.3 there are two, feature and bug. A small change is worked under the baseline. A feature's plan decides, after the code has been read, whether the work fits one session or is cut into tickets for subagents. Before, that was guessed at the start, and subagents use more of the user's limit, so they should run only when the plan calls for them. The cost is a longer feature file with lines that only a job with tickets needs. Flows saved as big or small continue as features at the same step.

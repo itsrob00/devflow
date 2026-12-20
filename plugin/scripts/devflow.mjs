@@ -40,7 +40,9 @@ function settings () {
 // Each flow is saved in the project under .devflow/flows/<id>/: state.json (where it stands), plan.md, decisions.md
 // and, for a big job tracked in files, tickets/. A session continuing one flow reads only that folder.
 const FLOWS_DIR = path.join(root, '.devflow', 'flows')
-const FIRST_STEP = { feature: '1. Understand', bug: '1. Diagnose', big: '1. Understand', small: '1. Change' }
+const FIRST_STEP = { feature: '1. Understand', bug: '1. Diagnose' }
+const MERGED_INTO_FEATURE = ['big', 'small']
+const kindOf = name => MERGED_INTO_FEATURE.includes(name) ? 'feature' : name
 const FIELDS = ['step', 'next', 'branch', 'tickets', 'pr', 'title', 'status', 'flow']
 const ID = /^[a-z0-9][a-z0-9-]*$/
 
@@ -57,12 +59,13 @@ function readState (id) {
   try { s = JSON.parse(fs.readFileSync(file, 'utf8')); mtime = fs.statSync(file).mtimeMs } catch (e) {
     return fs.existsSync(path.join(FLOWS_DIR, id)) ? { id, broken: `${rel(file)} ${e.code === 'ENOENT' ? 'is missing' : "isn't valid JSON"}` } : null
   }
-  if (!s || typeof s !== 'object' || Array.isArray(s) || !FIRST_STEP[s.flow]) return { id, broken: `${rel(file)} doesn't name a flow (feature, bug, big or small)` }
+  if (!s || typeof s !== 'object' || Array.isArray(s) || !FIRST_STEP[kindOf(s.flow)]) return { id, broken: `${rel(file)} doesn't name a flow (feature or bug)` }
   return {
     ...s,
     id,
+    flow: kindOf(s.flow),
     title: s.title || id,
-    step: s.step || FIRST_STEP[s.flow],
+    step: s.step || FIRST_STEP[kindOf(s.flow)],
     status: s.status || 'active',
     updated: typeof s.updated === 'string' ? s.updated : new Date(mtime).toISOString()
   }
@@ -130,7 +133,7 @@ function slug (text) {
 
 function flow ([sub, id, ...rest]) {
   if (sub === 'new') {
-    const kind = (id || '').toLowerCase()
+    const kind = kindOf((id || '').toLowerCase())
     if (!FIRST_STEP[kind] || !rest.length) fail(`usage: devflow flow new <${Object.keys(FIRST_STEP).join('|')}> <title>`)
     const title = rest.join(' ')
     let newId = slug(title)
@@ -149,7 +152,7 @@ function flow ([sub, id, ...rest]) {
       const k = kv.slice(0, i)
       let v = kv.slice(i + 1)
       if (i < 1 || !FIELDS.includes(k)) fail(usage)
-      if (k === 'flow' && !FIRST_STEP[v = v.toLowerCase()]) fail(`flow must be one of ${Object.keys(FIRST_STEP).join(', ')}`)
+      if (k === 'flow' && !FIRST_STEP[v = kindOf(v.toLowerCase())]) fail(`flow must be one of ${Object.keys(FIRST_STEP).join(', ')}`)
       state[k] = v
     }
     writeState(state)

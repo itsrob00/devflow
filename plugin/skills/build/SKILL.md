@@ -26,15 +26,15 @@ The code around a change is what the next agent copies. Follow the way the plan 
 You own one branch for the whole job. Tickets are a graph, not a list: at any moment some are unblocked.
 
 1. **Branch.** Create the job's branch from the default branch.
-2. **Hand out.** Give each unblocked ticket to a fresh subagent in its own worktree, detached at the tip of the job's branch (`git worktree add --detach`). A ticket gets no branch of its own, so nothing has to be force-deleted afterwards. Run up to `subagent_count` at once. The brief holds the goal in one line and pointers to the plan, the ticket and this skill's testing reference. Don't copy their contents into it.
+2. **Hand out.** Give each unblocked ticket to a fresh subagent in its own worktree, detached at the tip of the job's branch (`git worktree add --detach .devflow/worktrees/<ticket>`). A ticket gets no branch of its own, so nothing has to be force-deleted afterwards. Run up to `subagent_count` at once. The brief holds the goal in one line and pointers to the plan, the ticket and this skill's testing reference. Don't copy their contents into it. Tell the subagent to run the type check and the tests nearest its change, and to leave the full suite to you.
 3. **Choose the model.** With `subagent_model` set to `auto`, a ticket marked simple gets the agent's fast model and one marked complex gets its strong model (Sonnet and Opus on Claude Code). Any other value is used for every ticket.
-4. **Check before merging.** When a subagent reports, read its diff yourself and run its tests. A report is not evidence. Give it one of three verdicts:
+4. **Check before merging.** When a subagent reports, read its diff yourself, bring the job's branch into its worktree, and run the full suite there once. A report is not evidence. Give it one of three verdicts:
    - **Verified:** bring its commits onto the job's branch as one commit (`git merge --squash <its last commit>`, then commit), mark the ticket done, and remove its worktree.
-   - **Not verified:** send the ticket to a fresh subagent with the original brief plus what failed.
+   - **Not verified:** send the ticket to a fresh subagent with the original brief plus what failed. When the diff is right and only the full suite failed, send the failure back to the same subagent if your agent can resume it.
    - **Inconclusive:** treat it as not verified. It is never a pass.
 5. **Keep going.** Start whatever the merge unblocked. A merge conflict goes to a fresh subagent.
 6. **Park, don't stop.** A ticket that needs a decision from the user is parked with its question. The other tickets continue. Bring parked questions to the user together, when nothing else can move or when several have gathered.
-7. **Finish.** When no tickets are left, run the full suite on the job's branch and remove any remaining worktrees.
+7. **Finish.** When no tickets are left, run the full suite on the job's branch, unless the last ticket's run already covered the same code, and remove any remaining worktrees.
 
 Each ticket's own status is the record of progress. A later session resumes from the tickets, not from memory.
 
