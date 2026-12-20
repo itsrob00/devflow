@@ -84,3 +84,4 @@ devflow saves every flow in the project under `.devflow/flows/` (git-ignored): i
 - The `small_changes`, `grilling` and `after_session` settings are gone and are ignored if still set.
 - Flows saved by 1.2 still list, with their old step names.
 - From 1.3.3 there are two flows, Feature and Bug. Saved Small and Big flows continue as Feature, at the same step.
+- From 1.3.4 Feature has seven steps and Bug five. A flow saved with an older step number continues at the step with the same name or skill.

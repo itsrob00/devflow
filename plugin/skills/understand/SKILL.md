@@ -7,43 +7,27 @@ disable-model-invocation: true
 
 # Understand
 
-Build a working picture of the code a task touches before anything is decided or written.
-
 ## 1. Scope
 
-Say in one line what you take the task or question to cover. Don't ask. The user can redirect.
+Say in one line what you take the task to cover. Don't ask: the user can redirect.
 
 ## 2. Read
 
-- **Narrow** (one function, one module, one small utility): read it yourself in one pass.
-- **Wide** (a subsystem across several modules or services, a cross-cutting feature): split it into two to four angles. Give each angle to a fresh subagent that only reads and reports files, functions and flow. Merge the reports yourself, and where two disagree, read the code and settle it.
+- **Narrow** (one function, module or utility): read it yourself in one pass. When in doubt, it is narrow.
+- **Wide** (a subsystem across modules or services): give two to four angles to fresh subagents that only read and report files, functions and flow. Merge their reports, and where two disagree, read the code and settle it.
 
-When in doubt, treat it as narrow.
+Read any `GLOSSARY.md` and ADRs under `docs/adr/` that touch the area, and use their terms.
 
-If the repo has a `GLOSSARY.md` or ADRs under `docs/adr/` that touch the area, read them and use their terms. If it has neither, carry on without comment.
+## 3. History, when it matters
 
-## 3. History, only when it matters
-
-Read the history for a regression, or before changing code that looks deliberate: a guard, a retry, a threshold, a workaround.
-
-- `git blame -L <start>,<end> <file>` for who last touched it.
-- `git log --follow -p -- <file>` for how it got this way, through renames.
-- The pull request and issue each commit links, read with the tracker's CLI.
-
-Stop when you can say what the code was protecting, or that the history doesn't say.
+For a regression, or before changing code that looks deliberate (a guard, a retry, a threshold, a workaround), read how it got this way: `git blame -L <start>,<end> <file>`, `git log --follow -p -- <file>`, and the pull requests and issues the commits link. Stop when you can say what it protects, or that the history doesn't say.
 
 ## 4. Answer
 
-Inside a flow, give three or four lines for the plan: how it works, where the change belongs, what could bite. When the area does one thing more than one way, name the way to follow and the ones not to copy, such as a deprecated API or a workaround.
+Inside a flow, three or four lines: how it works, where the change belongs, what could bite. When the area does one thing more than one way, name the way to follow and the ones not to copy.
 
-Asked directly, give a fuller explanation and drop any part that doesn't apply:
+Asked directly, cover what applies: an overview, the key types or concepts, how it works step by step with files and functions (a diagram when several parts talk), where to start reading, and what could bite.
 
-- **Overview.** What it is and what it does, in a paragraph.
-- **Key ideas.** The few types or concepts the rest depends on.
-- **How it works.** The flow, step by step, naming files and functions. Add a diagram when several parts talk to each other.
-- **Where things live.** The files worth opening first.
-- **What could bite.** Surprises, hidden coupling, things that look wrong and aren't, and code that a new change would copy but shouldn't.
+Keep what you read apart from what you infer, and label the inference. A search that finds nothing is an answer. Never invent a caller, an API or a reason.
 
-Keep what you read apart from what you infer. "The loader retries three times" is read. "Probably because the API is flaky" is inferred, and says so. A search that finds nothing is an answer. Never invent a caller, an API or a reason.
-
-**Done when** you can name the file and function where the change belongs, or have answered the question, and every claim is marked as read or inferred.
+**Done when** you can name the file and function where the change belongs, or have answered the question, with every claim marked read or inferred.

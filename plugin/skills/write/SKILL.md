@@ -7,32 +7,16 @@ disable-model-invocation: true
 
 # Write
 
-Write it clean the first time. Then scan the draft against [patterns.md](patterns.md) and rewrite what you find, keeping the meaning.
+Write it clean the first time, then scan the draft against [patterns.md](patterns.md) and rewrite what you find, keeping the meaning.
 
-## Three rules above the rest
+- **Cut every word that does no work.**
+- **Use the short, everyday word:** "use", not "utilize".
+- **When a rule makes a sentence worse, leave the sentence alone.** Text that obeys every rule and reads like a machine wrote it has failed.
+- **Lead with the point:** the decision, the result or the answer. Headings carry the point, in sentence case.
+- **Use the real name** of the symbol, file, flag or command. Don't invent jargon.
+- **Say who does what,** to "you", in the present tense. Instructions are commands, with the condition first: "To delete the document, click Delete."
+- **Be specific.** Not "schema changes can cause issues" but "a column rename fails the build". Never "simply", "easy" or "quickly" in a procedure.
+- **Vary sentence length,** and have a view where the text weighs a trade-off.
+- **Common case first,** exceptions after. Numbered lists for sequences, bullets for parallel items, a table for items with several attributes. Code font for code, commands and files. Link text says where it goes.
 
-- **Cut every word that does no work.** If the sentence survives without it, the word goes.
-- **Use the short, everyday word.** "Use", not "utilize". "Help", not "facilitate".
-- **When a rule makes a sentence worse, leave the sentence alone.** A sentence that obeys every rule and reads like a machine wrote it has failed.
-
-## Sentences
-
-- Use the real name. Write the actual symbol, file, flag or command, not a description of it. Don't invent jargon.
-- Say who does what: "the compiler checks", not "is checked".
-- Talk to the reader as "you", in the present tense.
-- Write instructions as commands. Put the condition before the instruction: "To delete the document, click Delete."
-- Put the common case first and exceptions after.
-- Never "simply", "easy" or "quickly" in a procedure.
-- Be specific. Not "schema changes can cause issues" but "a column rename fails the build".
-- Vary sentence length. Short sentences land a point. A longer one carries a fact with its condition.
-- Have a view where the text weighs a trade-off. Say what you make of it.
-
-## Structure
-
-- Lead with the point: the decision, the result or the answer.
-- Headings carry the point, in sentence case.
-- Numbered lists for sequences, bullets for parallel items, a table for items with several attributes. Introduce a list with a full sentence.
-- Code, commands and file names go in code font.
-- Link with words that say where the link goes.
-
-**Done when** the text passes a scan of the pattern list and a reader new to the work could act on it without asking a question.
+**Done when** the text passes a scan of the pattern list and a reader new to the work could act on it without asking.
