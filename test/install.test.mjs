@@ -26,7 +26,7 @@ test('install --agent codex puts every file where Codex reads it and records the
   for (const dir of ['scripts', 'hooks']) {
     for (const f of fs.readdirSync(path.join(source, dir))) assert.equal(fs.readFileSync(path.join(runtime, dir, f), 'utf8'), fs.readFileSync(path.join(source, dir, f), 'utf8'))
   }
-  for (const f of ['baseline.md', 'CREDITS.md']) assert.equal(fs.readFileSync(path.join(runtime, f), 'utf8'), fs.readFileSync(path.join(source, f), 'utf8'))
+  for (const f of ['baseline.md', 'no-comments.md', 'CREDITS.md']) assert.equal(fs.readFileSync(path.join(runtime, f), 'utf8'), fs.readFileSync(path.join(source, f), 'utf8'))
   for (const n of ['start', 'continue', 'learn', 'build']) {
     const text = fs.readFileSync(path.join(skills, `devflow-${n}`, 'SKILL.md'), 'utf8')
     assert.match(text, new RegExp(`^name: devflow-${n}$`, 'm'))
@@ -44,10 +44,9 @@ test('install --agent codex puts every file where Codex reads it and records the
   const command = (event, i = 0) => hooks[event][i].hooks[0].command
   assert.equal(hooks.PreToolUse[0].matcher, 'Bash')
   assert.equal(command('PreToolUse'), `node "${path.join(scripts, 'devflow-guard.mjs')}" --agent codex`)
-  assert.equal(hooks.PostToolUse[0].matcher, 'Bash')
-  assert.equal(command('PostToolUse'), `node "${path.join(scripts, 'devflow.mjs')}" track --agent codex`)
+  assert.equal(hooks.PostToolUse, undefined)
   assert.equal(command('UserPromptSubmit'), `node "${path.join(scripts, 'devflow.mjs')}" active --agent codex`)
-  assert.deepEqual(hooks.SessionStart.map(g => [g.matcher, g.hooks[0].command.split(' ').slice(-3).join(' ')]), [['startup|clear', 'reminder --agent codex'], ['startup|clear|compact', 'rules --agent codex'], ['compact', 'active --agent codex']])
+  assert.deepEqual(hooks.SessionStart.map(g => [g.matcher, g.hooks[0].command.split(' ').slice(-3).join(' ')]), [['startup|clear|compact', 'session --agent codex']])
   assert.doesNotMatch(JSON.stringify(hooks), /\$\{/)
 
   const rules = fs.readFileSync(path.join(s.home, '.codex', 'rules', 'devflow.rules'), 'utf8')

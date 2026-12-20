@@ -4,21 +4,28 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+const here = path.dirname(fileURLToPath(import.meta.url))
+const PLUGIN = path.dirname(here)
+
+// Every setting, with its default. Each also needs an entry in plugin.json's userConfig so /plugin can set it; a test
+// keeps the two in step. To add one, add it in both places and read it from loadSettings().
 export const DEFAULTS = {
   git_guard: true,
   no_comments: true,
-  mode: true,
+  baseline: true,
   adversarial_review: 'risky changes',
   subagent_count: 3,
   subagent_model: 'auto',
   tracker: 'auto'
 }
 
-const CHOICES = {
+export const CHOICES = {
   adversarial_review: ['risky changes', 'always', 'never'],
   tracker: ['auto', 'github', 'gitlab', 'files']
 }
 
+// Settings saved under an older name still apply.
+const RENAMED = { mode: 'baseline' }
 const MAX_SUBAGENTS = 10
 
 export const CLAUDE_CODE = 'claude-code'
@@ -77,8 +84,7 @@ export function agentFor (name) {
 export function currentAgent () {
   const named = process.env.DEVFLOW_AGENT
   if (named && Object.hasOwn(AGENTS, named)) return named
-  const here = path.dirname(fileURLToPath(import.meta.url))
-  const agent = readJson(path.join(path.dirname(here), 'agent.json'))?.agent
+  const agent = readJson(path.join(PLUGIN, 'agent.json'))?.agent
   return typeof agent === 'string' && Object.hasOwn(AGENTS, agent) ? agent : CLAUDE_CODE
 }
 
@@ -142,7 +148,8 @@ export function loadSettings (root) {
     agent === CLAUDE_CODE ? pluginOptions() : {}
   ]
   for (const layer of layers) {
-    for (const [k, v] of Object.entries(layer)) {
+    for (const [key, v] of Object.entries(layer)) {
+      const k = RENAMED[key] ?? key
       if (!(k in DEFAULTS) || v === '' || v === null || v === undefined) continue
       if (typeof DEFAULTS[k] === 'boolean') s[k] = !(v === false || v === 'false')
       else if (typeof DEFAULTS[k] === 'number') {
@@ -155,4 +162,47 @@ export function loadSettings (root) {
   }
   if (process.env.DEVFLOW_GUARD === 'off') s.git_guard = false
   return s
+}
+
+// A conversation's flow is kept in .devflow/sessions/<session id>. The guard hook writes it when the conversation
+// runs a devflow flow command, and the other hooks read it, so none of them guesses among open flows.
+const SESSION = /^[A-Za-z0-9_-]+$/
+export const FLOW_ID = /^[a-z0-9][a-z0-9-]*$/
+
+export function sessionFile (root, sessionId) {
+  return typeof sessionId === 'string' && SESSION.test(sessionId) ? path.join(root, '.devflow', 'sessions', sessionId) : null
+}
+
+export function linkedFlow (root, sessionId) {
+  const file = sessionFile(root, sessionId)
+  if (!file) return null
+  try {
+    const id = fs.readFileSync(file, 'utf8').trim()
+    return FLOW_ID.test(id) ? id : null
+  } catch { return null }
+}
+
+export function linkSession (root, sessionId, id) {
+  const file = sessionFile(root, sessionId)
+  if (!file || !FLOW_ID.test(id)) return
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  fs.writeFileSync(file, id + '\n')
+  const old = Date.now() - 30 * 864e5
+  for (const n of fs.readdirSync(path.dirname(file))) {
+    const f = path.join(path.dirname(file), n)
+    try { if (fs.statSync(f).mtimeMs < old) fs.rmSync(f) } catch {}
+  }
+}
+
+export function slug (text) {
+  return text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '').split('-').slice(0, 5).join('-') || `flow-${new Date().toISOString().slice(0, 10)}`
+}
+
+// The id devflow flow new gives a title: its slug, numbered when a flow already has it.
+export function newFlowId (root, title) {
+  const flows = path.join(root, '.devflow', 'flows')
+  let id = slug(title)
+  for (let i = 2; fs.existsSync(path.join(flows, id)); i++) id = `${slug(title)}-${i}`
+  return id
 }

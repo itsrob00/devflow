@@ -41,7 +41,7 @@ for (const [agent, format] of Object.entries(FORMATS)) {
     const s = sandbox({ name: 'devflow-hooks' })
     assert.equal(s.run('install', '--agent', agent).status, 0)
     const user = commandsIn(readJson(path.join(s.home, ...format.file)))
-    assert.ok(user.length >= 3)
+    assert.ok(user.length >= 2)
     for (const c of user) assert.ok(c.endsWith(` --agent ${agent}`), c)
     assert.equal(s.runProject('install', '--agent', agent, '--project').status, 0)
     const project = commandsIn(readJson(path.join(s.project, ...format.file)))
@@ -75,7 +75,7 @@ for (const [agent, format] of Object.entries(FORMATS)) {
     assert.ok(format.denied(out), JSON.stringify(out))
     assert.match(JSON.stringify(out), /devflow/)
     const others = commands.filter(c => !isGuard(c))
-    assert.ok(others.length >= 2)
+    assert.ok(others.length >= 1)
     for (const c of others) assert.equal(runHook(s, c, { session_id: 'sess-1', cwd: s.sub }), null, c)
   })
 

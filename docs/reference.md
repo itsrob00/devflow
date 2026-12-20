@@ -21,7 +21,7 @@ Outside `/plugin`, put the same settings in a JSON file:
 - `~/.config/devflow/settings.json` for every project
 - `.devflow/settings.json` at the project's git root for one project
 
-The keys are `git_guard`, `no_comments` and `mode` for the baseline (`true` or `false`), `adversarial_review` (`risky changes`, `always` or `never`), `subagent_count` (a number), `subagent_model` (`auto` or a model name) and `tracker` (`auto`, `github`, `gitlab` or `files`). For example: `{"subagent_count": 5}`.
+The keys are `git_guard`, `no_comments` and `baseline` (`true` or `false`), `adversarial_review` (`risky changes`, `always` or `never`), `subagent_count` (a number), `subagent_model` (`auto` or a model name) and `tracker` (`auto`, `github`, `gitlab` or `files`). For example: `{"subagent_count": 5}`.
 
 The project file overrides the user file, except that it can't turn the git guard off, so a cloned repo can't disarm it. In Claude Code, the `/plugin` options override both. devflow skips a missing or unreadable file and any value it doesn't know. To see the result, ask the agent to run `devflow settings`. It also shows the fast and strong model `auto` uses on your agent.
 
@@ -49,15 +49,26 @@ The skills behind the steps are commands too. Run any of them by itself, with or
 
 ## What runs in the background
 
-devflow installs five hooks. All are small local scripts.
+devflow installs three hooks. All are small local scripts, listed in `plugin/hooks/hooks.json`.
 
-| When | What it does |
+| When | Script | What it does |
+|---|---|---|
+| Before each shell command | `devflow-guard.mjs` | Links the conversation to a flow when the command is a `devflow flow` command. Then, only in a conversation on a flow, the git safety hook. |
+| Session start, and after compaction | `devflow.mjs session` | Loads the devflow baseline and the no-comments rule, each if its setting is on. Then the flow the conversation is on, or one line when the project has unfinished flows. |
+| Each message you send | `devflow.mjs active` | Reminds the agent which flow and step the conversation is on. Prints nothing outside a flow. |
+
+## Changing devflow
+
+Each thing you might want to change lives in one place:
+
+| To change | Edit |
 |---|---|
-| Before each shell command | The git safety hook, only in a conversation that is on a flow. |
-| Session start | One line when the project has unfinished flows. |
-| Session start, and after compaction | Loads the devflow baseline and the no-comments rule, each if its setting is on. |
-| After each shell command | Links the conversation to a flow when the command was a `devflow flow` command. |
-| Each message you send | Reminds the agent which flow and step the conversation is on. |
+| The baseline rules | `plugin/baseline.md` |
+| The no-comments rule | `plugin/no-comments.md` |
+| Which git commands the guard blocks | `BLOCKED` in `plugin/scripts/devflow-guard.mjs`. Codex's rules file and every agent's written instructions are built from it. |
+| A setting's default | `DEFAULTS` in `plugin/scripts/devflow-lib.mjs`, and the same setting in `plugin/.claude-plugin/plugin.json` for `/plugin`. A test checks the two match. |
+| A flow's steps | `plugin/skills/start/flows/<flow>.md` |
+| A step | its skill in `plugin/skills/<step>/` |
 
 ## Picking up later
 
@@ -85,3 +96,4 @@ devflow saves every flow in the project under `.devflow/flows/` (git-ignored): i
 - Flows saved by 1.2 still list, with their old step names.
 - From 1.3.3 there are two flows, Feature and Bug. Saved Small and Big flows continue as Feature, at the same step.
 - From 1.3.4 Feature has seven steps and Bug five. A flow saved with an older step number continues at the step with the same name or skill.
+- From 1.3.5 the baseline setting is called `baseline`. A value saved as `mode` still applies.

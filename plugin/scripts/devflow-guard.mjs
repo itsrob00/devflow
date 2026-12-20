@@ -1,14 +1,13 @@
 #!/usr/bin/env node
-// PreToolUse hook: blocks git commands that lose work or leave the machine, so you run them yourself.
-// Blocked: push, reset --hard, clean -f, branch -D, and discarding the whole working tree
-// (checkout or restore of `.`, checkout -f, switch --discard-changes).
-// Flags are checked wherever they appear, and compound commands, `bash -c`, `$(...)` and here-docs fed to a shell piece by piece.
-// It only acts in a conversation linked to an unfinished devflow flow; everywhere else git runs as usual.
-// Turn it off with the git_guard plugin option, or DEVFLOW_GUARD=off in the environment.
+// PreToolUse hook on shell commands. It does two things:
+// - links the conversation to the flow a devflow flow command works on (always, whatever the settings)
+// - blocks the git commands in BLOCKED, so you run them yourself, but only in a conversation on an unfinished flow.
+// Flags are checked wherever they appear, and compound commands, `bash -c`, `$(...)` and here-docs piece by piece.
+// Turn blocking off with the git_guard setting, or DEVFLOW_GUARD=off in the environment.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { agentFor, hookAgent, hookPayload, loadSettings, projectRoot } from './devflow-lib.mjs'
+import { agentFor, hookAgent, hookPayload, linkSession, linkedFlow, loadSettings, newFlowId, projectRoot } from './devflow-lib.mjs'
 
 const hookFrom = hookAgent(process.argv)
 const host = agentFor(hookFrom)
@@ -150,6 +149,37 @@ function shortFlags (w) {
 
 const has = (args, long, short) => args.some(a => a === long || a.startsWith(long + '=') || (short && shortFlags(a).includes(short)))
 
+// The git commands the guard blocks: what to call it, the prefixes Codex's own rules file blocks, and the test the
+// hook runs on the parsed subcommand, its options (before --) and its paths. Edit this list to change what's blocked.
+export const BLOCKED = [
+  { says: 'git push', prefixes: [['push']], when: sub => sub === 'push' },
+  { says: 'git reset --hard', prefixes: [['reset', '--hard']], when: (sub, opts) => sub === 'reset' && opts.includes('--hard') },
+  {
+    says: 'git clean -f',
+    prefixes: [['clean', ['-f', '-fd', '-df', '-fx', '-xf', '-fdx', '-fxd', '-dfx', '-dxf', '-xfd', '-xdf', '--force']]],
+    when: (sub, opts) => sub === 'clean' && has(opts, '--force', 'f')
+  },
+  {
+    says: 'git branch -D',
+    prefixes: [['branch', '-D']],
+    when: (sub, opts) => sub === 'branch' && (opts.some(a => shortFlags(a).includes('D')) || (has(opts, '--delete', 'd') && has(opts, '--force', 'f')))
+  },
+  { says: 'git checkout .', tree: true, prefixes: [['checkout', '.']], when: (sub, opts, paths) => sub === 'checkout' && paths.some(p => WHOLE_TREE.has(p)) },
+  { says: 'git checkout -f', tree: true, prefixes: [['checkout', '-f'], ['checkout', '--force']], when: (sub, opts) => sub === 'checkout' && has(opts, '--force', 'f') },
+  {
+    says: 'git restore .',
+    tree: true,
+    prefixes: [['restore', '.']],
+    when: (sub, opts, paths) => sub === 'restore' && !(has(opts, '--staged', 'S') && !has(opts, '--worktree', 'W')) && paths.some(p => WHOLE_TREE.has(p))
+  },
+  {
+    says: 'git switch --discard-changes',
+    tree: true,
+    prefixes: [['switch', '-f'], ['switch', '--discard-changes']],
+    when: (sub, opts) => sub === 'switch' && (has(opts, '--force', 'f') || has(opts, '--discard-changes'))
+  }
+]
+
 function checkGit (args) {
   let i = 0
   while (i < args.length && args[i].startsWith('-')) {
@@ -159,23 +189,8 @@ function checkGit (args) {
   const rest = args.slice(i + 1)
   const opts = rest.slice(0, rest.indexOf('--') < 0 ? rest.length : rest.indexOf('--'))
   const paths = rest.filter(a => !a.startsWith('-'))
-  if (sub === 'push') return 'git push is blocked'
-  if (sub === 'reset' && opts.includes('--hard')) return 'git reset --hard is blocked'
-  if (sub === 'clean' && has(opts, '--force', 'f')) return 'git clean -f is blocked'
-  if (sub === 'branch') {
-    if (opts.some(a => shortFlags(a).includes('D'))) return 'git branch -D is blocked'
-    if (has(opts, '--delete', 'd') && has(opts, '--force', 'f')) return 'force-deleting a branch is blocked'
-  }
-  if (sub === 'checkout') {
-    if (has(opts, '--force', 'f')) return 'git checkout --force is blocked'
-    if (paths.some(p => WHOLE_TREE.has(p))) return 'git checkout of the whole tree is blocked'
-  }
-  if (sub === 'switch' && (has(opts, '--force', 'f') || has(opts, '--discard-changes'))) return 'git switch --discard-changes is blocked'
-  if (sub === 'restore') {
-    const onlyStaged = has(opts, '--staged', 'S') && !has(opts, '--worktree', 'W')
-    if (!onlyStaged && paths.some(p => WHOLE_TREE.has(p))) return 'git restore of the whole tree is blocked'
-  }
-  return null
+  const rule = BLOCKED.find(r => r.when(sub, opts, paths))
+  return rule ? `${rule.says} is blocked` : null
 }
 
 function checkSegment ({ words, heredocs }, depth) {
@@ -216,17 +231,26 @@ export function check (command, depth = 0) {
 
 // ---------- main ----------
 
-// The flow a conversation works on is linked in .devflow/sessions/<session id> by devflow's track hook.
 export function inFlow (root, sessionId) {
-  if (typeof sessionId !== 'string' || !/^[A-Za-z0-9_-]+$/.test(sessionId)) return false
+  const id = linkedFlow(root, sessionId)
+  if (!id) return false
   try {
-    const id = fs.readFileSync(path.join(root, '.devflow', 'sessions', sessionId), 'utf8').trim()
-    if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) return false
-    const state = JSON.parse(fs.readFileSync(path.join(root, '.devflow', 'flows', id, 'state.json'), 'utf8'))
-    return state?.status !== 'done'
+    return JSON.parse(fs.readFileSync(path.join(root, '.devflow', 'flows', id, 'state.json'), 'utf8'))?.status !== 'done'
   } catch {
     return false
   }
+}
+
+// The flow a devflow flow new, set or show command works on. For new it's the id the command is about to create.
+export function flowOf (root, command) {
+  for (const { words } of parse(command).segments) {
+    const i = words.findIndex((w, k) => /^devflow(\.mjs)?$/.test(path.basename(w)) && words[k + 1] === 'flow')
+    if (i < 0) continue
+    const [sub, id, ...rest] = words.slice(i + 2)
+    if (sub === 'new' && rest.length) return newFlowId(root, rest.join(' '))
+    if ((sub === 'set' || sub === 'show') && id && fs.existsSync(path.join(root, '.devflow', 'flows', id, 'state.json'))) return id
+  }
+  return null
 }
 
 function main () {
@@ -236,11 +260,12 @@ function main () {
   } catch {
     return allow()
   }
-  const root = projectRoot(input || {})
-  if (!loadSettings(root).git_guard) return allow()
   const command = input?.tool_input?.command
   if (input?.tool_name !== 'Bash' || typeof command !== 'string') return allow()
-  if (!inFlow(root, input?.session_id)) return allow()
+  const root = projectRoot(input)
+  const id = flowOf(root, command)
+  if (id) try { linkSession(root, input.session_id, id) } catch {}
+  if (!loadSettings(root).git_guard || !inFlow(root, input.session_id)) return allow()
   const r = check(command)
   if (r) deny(r)
   allow()

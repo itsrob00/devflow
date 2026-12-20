@@ -16,8 +16,8 @@ function reminder (agent, how) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'devflow-reminder-'))
   fs.mkdirSync(path.join(root, '.devflow', 'flows', 'cart'), { recursive: true })
   fs.writeFileSync(path.join(root, '.devflow', 'flows', 'cart', 'state.json'), JSON.stringify({ flow: 'bug', status: 'active', title: 'Cart total' }))
-  const args = [script, 'reminder', ...(how === 'flag' ? ['--agent', agent] : [])]
-  const env = { ...process.env, HOME: root, USERPROFILE: root, DEVFLOW_AGENT: how === 'env' ? agent : '' }
+  const args = [script, 'session', ...(how === 'flag' ? ['--agent', agent] : [])]
+  const env = { ...process.env, HOME: root, USERPROFILE: root, DEVFLOW_AGENT: how === 'env' ? agent : '', CLAUDE_PLUGIN_OPTION_NO_COMMENTS: 'false', CLAUDE_PLUGIN_OPTION_BASELINE: 'false' }
   const r = spawnSync(process.execPath, args, { cwd: root, encoding: 'utf8', env, input: JSON.stringify({ cwd: root }) })
   assert.equal(r.status, 0)
   return r.stdout
