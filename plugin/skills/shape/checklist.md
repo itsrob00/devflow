@@ -24,4 +24,4 @@ Aim for a lot of behaviour behind a small interface.
 - **Illegal states can't be written.** Give ids and units their own types where the language allows. Derive types from the schema that owns them.
 - **Validate at the edges.** Parse external data (requests, config, files, environment) into typed values where it enters. Inside, trust the types and keep logic in pure functions.
 - **Safe to run twice.** A command or lifecycle step reads the current state and applies only the difference, so a retry or a crash halfway does no harm.
-- **Would we build it this way from scratch?** If the new requirement had been there from the start, would the design look like this? If not, say what would differ and whether it is worth doing now.
+- **Would we build it this way from scratch?** If the new requirement had been there from the start, would the design look like this? If not, say what would differ, in one line for the plan's **Not doing** list. Don't redesign unless the request needs it.

@@ -6,7 +6,7 @@ A verification skill is a project-local skill, `verify-<app>`, that tells any ag
 
 Answer these from the code and docs. Ask only what can't be observed.
 
-- **Surface.** What a user touches: a web UI, a CLI, a desktop app, an API, a library. Pick the primary one and note the rest.
+- **Surface.** What a user touches: a web UI, a CLI, a desktop app, an API, a library. Start with the one the current change touches, and note the rest for later runs.
 - **Run.** How it starts locally, from the repo's own documented command. Ports, environment, seed data, sign-in.
 - **Drive.** How an agent can operate it. Prefer what the repo already has: browser tests, scripts, endpoints. Otherwise a browser driver for web, a terminal session for a CLI, plain HTTP for a service.
 - **Observe.** What evidence it gives: screenshots, transcripts, responses, logs, exit codes, stored state.
