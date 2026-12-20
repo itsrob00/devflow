@@ -1,4 +1,5 @@
 // Shared by devflow.mjs, the installer and the guard hook: the settings, and what differs between agents.
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -11,6 +12,7 @@ const PLUGIN = path.dirname(here)
 // keeps the two in step. To add one, add it in both places and read it from loadSettings().
 export const DEFAULTS = {
   git_guard: true,
+  stop_before_changes: true,
   no_comments: true,
   baseline: true,
   adversarial_review: 'risky changes',
@@ -47,11 +49,13 @@ function jsonOrNull (text) {
 export const AGENTS = {
   [CLAUDE_CODE]: {
     ...claudeStyle,
+    gate: true,
     label: 'Claude Code',
     closest: { strong: 'claude-opus-5-5', fast: 'claude-sonnet-5-5' }
   },
   codex: {
     ...claudeStyle,
+    gate: true,
     label: 'Codex CLI',
     closest: { strong: 'gpt-6-astra', fast: 'gpt-6.1-terra' }
   },
@@ -161,6 +165,7 @@ export function loadSettings (root) {
     }
   }
   if (process.env.DEVFLOW_GUARD === 'off') s.git_guard = false
+  if (process.env.DEVFLOW_STOP === 'off') s.stop_before_changes = false
   return s
 }
 
@@ -205,4 +210,57 @@ export function newFlowId (root, title) {
   let id = slug(title)
   for (let i = 2; fs.existsSync(path.join(flows, id)); i++) id = `${slug(title)}-${i}`
   return id
+}
+
+// The stop before changes. A conversation's gate is "intent" once the agent has shown an intent and run devflow intent,
+// and "approved" once the user's next message is the approval phrase. Only the hooks write it, and only agents whose
+// hooks see the user's message (gate: true) hold it. It lives in the temp folder, so the repo never shows it.
+export const APPROVAL = 'go'
+const GATE_STATES = ['intent', 'approved']
+
+export function gateHeld (agent, settings) {
+  return Boolean(agentFor(agent).gate && settings.stop_before_changes)
+}
+
+export function gateFile (root, sessionId) {
+  if (typeof sessionId !== 'string' || !SESSION.test(sessionId)) return null
+  const project = crypto.createHash('sha256').update(path.resolve(root)).digest('hex').slice(0, 16)
+  return path.join(os.tmpdir(), `devflow-gate-${project}-${sessionId}`)
+}
+
+export function readGate (root, sessionId) {
+  const file = gateFile(root, sessionId)
+  try { const s = fs.readFileSync(file, 'utf8').trim(); return GATE_STATES.includes(s) ? s : null } catch { return null }
+}
+
+export function writeGate (root, sessionId, state) {
+  const file = gateFile(root, sessionId)
+  if (!file) return
+  if (state) fs.writeFileSync(file, state + '\n')
+  else fs.rmSync(file, { force: true })
+}
+
+// The whole message is the phrase, in any case, with ordinary punctuation around it.
+export function isApproval (prompt) {
+  if (typeof prompt !== 'string') return false
+  return prompt.trim().toLowerCase().replace(/^[\s"'`*_]+|[\s.!"'`*_]+$/g, '') === APPROVAL
+}
+
+// A flow approved at its stop stays approved in later conversations, until a new intent for it is shown.
+export function flowApproved (root, id) {
+  if (!id || !FLOW_ID.test(id)) return false
+  try {
+    const s = JSON.parse(fs.readFileSync(path.join(root, '.devflow', 'flows', id, 'state.json'), 'utf8'))
+    return s?.approved === true && s.status !== 'done'
+  } catch { return false }
+}
+
+export function setFlowApproved (root, id, approved) {
+  if (!id || !FLOW_ID.test(id)) return
+  const file = path.join(root, '.devflow', 'flows', id, 'state.json')
+  let s
+  try { s = JSON.parse(fs.readFileSync(file, 'utf8')) } catch { return }
+  if (!s || typeof s !== 'object' || Array.isArray(s) || Boolean(s.approved) === approved) return
+  s.approved = approved
+  fs.writeFileSync(file, JSON.stringify(s, null, 2) + '\n')
 }

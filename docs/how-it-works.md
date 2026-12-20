@@ -4,7 +4,11 @@ Every step of the baseline and the two flows, behind the short version in the [R
 
 ## The baseline
 
-The baseline is about 400 words of working rules, loaded into every session. With it, the agent handles a plain request in six steps: say the goal, read the code, ask at most once, build, prove it, and report with evidence. It commits or pushes only when you ask.
+The baseline is about 450 words of working rules, loaded into every session. With it, the agent handles a plain request in six steps: read the code, ask at most once, propose, build, prove it, and report with evidence.
+
+**Every change stops once.** The proposal is an intent with four short headings: Outcome, Changes, Decisions (each marked Confirmed or Proposed) and Verification. Nothing in the project changes until you reply `go`. Any other reply, such as a correction, gets a revised intent. Your go covers the rest: building, checking, proving and, in a flow, pushing the branch and opening the pull request. Merging stays with you. Between the intent and the report the agent prints nothing but blockers, and the report has four fixed headings too: Changed, Evidence, Decided for you, For you.
+
+In Claude Code and Codex a hook holds the stop, so it doesn't depend on the agent remembering: before your go it refuses file edits and git writes in the project. The agent can still write its plan and prototypes.
 
 The same seven rules sit behind every step of both flows:
 
@@ -24,11 +28,11 @@ The full text is in [plugin/baseline.md](../plugin/baseline.md).
 |---|---|
 | 1. Understand | Reads the code the task touches, how it works and what could go wrong. |
 | 2. Decide | Settles the open questions. It takes the ones it can answer with confidence and asks you the rest in one round, five at most, each with a recommended answer. |
-| 3. Plan | Sketches the types and module boundaries first when the change adds any, then writes what will be built and how it will be proven. **This is the one stop: nothing is built until you say go.** |
+| 3. Plan | Sketches the types and module boundaries first when the change adds any, then writes what will be built and how it will be proven, and shows it as the intent. **This is the one stop: nothing is built until you reply go.** |
 | 4. Build | Works test-first on its own branch: a failing test for the next behaviour, then the code that passes it. |
 | 5. Review | A reviewer with fresh context reads the result against the project's coding standards and, separately, against the plan. Then it looks for what the change could break elsewhere. On risky changes, such as payments or permissions, two more agents try to break it, and only failures they can reproduce count. |
 | 6. Prove | Drives the running app the way a user would and keeps the evidence. A change with nothing to run, such as a refactor or a library internal, skips it in one line. |
-| 7. Ship | Prepares one pull request with the evidence, the decisions taken for you and the merge risk. |
+| 7. Ship | Pushes the branch and opens one pull request with the evidence, the decisions taken for you and the merge risk. |
 
 **Large jobs use the same seven steps.** When the plan finds more work than one session can hold, such as a migration or a new project, it cuts the work into tickets that record which others they depend on. Independent tickets are built in parallel, each by its own subagent in an isolated copy of the code (a git worktree). The main session reads every diff and runs the full test suite before merging each one. You still get one plan to approve and one pull request to review.
 
@@ -36,7 +40,7 @@ The full text is in [plugin/baseline.md](../plugin/baseline.md).
 
 | Step | What happens |
 |---|---|
-| 1. Diagnose | Builds a command that fails because of the bug, reduces it to the smallest case, and proves the cause with a run. Waits for your go only when the fix is more than a small change. |
+| 1. Diagnose | Builds a command that fails because of the bug, reduces it to the smallest case, and proves the cause with a run. Then shows the cause and the fix as the intent and waits for your go. |
 | 2. Fix | Writes a regression test that fails, then fixes the cause so it passes. |
 | 3. Check | Looks for what the fix could break elsewhere. |
 | 4. Prove | For a bug a user can see, replays the original problem in the running app and shows it is gone. |

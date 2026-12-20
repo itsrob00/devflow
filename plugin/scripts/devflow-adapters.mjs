@@ -8,7 +8,7 @@ export const ADAPTERS = {
       format: 'claude-json',
       file: '.codex/hooks.json',
       events: { PreToolUse: 'PreToolUse', SessionStart: 'SessionStart', UserPromptSubmit: 'UserPromptSubmit' },
-      tools: { Bash: 'Bash' }
+      tools: { Bash: 'Bash', 'Edit|Write|MultiEdit|NotebookEdit': 'apply_patch|Edit|Write' }
     },
     backstop: { format: 'codex-rules', file: '.codex/rules/devflow.rules' },
     note: {

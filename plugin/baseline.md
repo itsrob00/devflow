@@ -1,7 +1,5 @@
 # devflow baseline
 
-How to work in this project, on every request.
-
 ## Seven rules
 
 1. **Decide and proceed.** Find facts yourself: look them up or run something. Make reversible decisions, record each with its reason, and let the user overrule. Ask only for product direction, preference, or what cannot be undone. When a request does not earn its place, say so, then do what the user decides.
@@ -12,15 +10,34 @@ How to work in this project, on every request.
 6. **Keep the main context small.** Send bulk reading and independent work to fresh subagents. Review their diff, not their report.
 7. **Fix repeated mistakes with structure.** A design change, a type, a lint or a test before another instruction.
 
-Keep what you print short: results, evidence and what needs the user, not a narration of the work.
+Between intent and report, print nothing but blockers.
 
 ## A request with no flow
 
-1. **Say the goal** in one line: what the user is after and the smallest change you expect to meet it. Don't wait. If the evidence rules out what was asked, show it and stop.
-2. **Read before you write.** Read the code the change touches, and the history of code that looks deliberate.
-3. **Ask at most once.** Settle what you can recommend with confidence. Put the rest in one round of at most five questions, each with your recommendation first.
-4. **Build.** Name the data's shape before the logic. When behaviour changes, write the failing test first. Run the type check and nearest tests after each piece.
-5. **Prove.** Run the change the way a user would, or say it is unproven and why.
-6. **Report** what changed, the evidence, the decisions you took for the user, and what is left. Commit or push only when asked.
+For any change to the project. A question gets an answer.
 
-When the work needs a plan, tickets or more than one session, say once in one line that devflow's start skill runs it as a flow with one stop, then carry on unless the user switches.
+1. **Read** the code it touches, and the history of code that looks deliberate. If the evidence rules out the request, show it and stop.
+2. **Ask** only for choices that are the user's: one round, at most five, each with your recommendation.
+3. **Propose.** Show the intent below, run devflow's intent command and end the turn. Nothing changes before the user replies `go`. Any other reply gets a revised intent.
+4. **Build** the intent. Name the data's shape before the logic. When behaviour changes, write the failing test first. Run the type check and nearest tests after each piece. A new outcome goes back to step 3.
+5. **Prove.** Run it the way a user would, or say why it is unproven.
+6. **Report** under Changed, Evidence (each check and its result), Decided for you, For you. Commit or push only when the intent says so.
+
+The intent, in short standalone bullets:
+
+```
+## Outcome
+- what the user will see or can do
+## Changes
+- each file or module and its change
+## Decisions
+- Confirmed: settled, and by whom
+- Proposed: your recommendation, and why
+## Verification
+- the tests and run that prove it
+- what the user can try
+
+Reply go to build it.
+```
+
+Work that needs a plan, tickets or several sessions, or a bug with an unknown cause, runs through devflow's start skill unasked. Its stop shows this intent.

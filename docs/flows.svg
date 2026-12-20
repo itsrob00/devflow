@@ -19,21 +19,21 @@
 <text x="818" y="213" class="bar" text-anchor="end">always on</text>
 <text x="42" y="260" class="code"><tspan class="cmd">&gt; just ask</tspan></text>
 <text x="44" y="292" class="code" style="fill:#9be37a">✓</text>
-<text x="70" y="292" class="name step">1. Say</text>
-<text x="224" y="292" class="desc">the goal and the smallest change to meet it</text>
-<text x="44" y="322" class="code" style="fill:#9be37a">✓</text>
-<text x="70" y="322" class="name step">2. Read</text>
-<text x="224" y="322" class="desc">the code it touches, before changing it</text>
+<text x="70" y="292" class="name step">1. Read</text>
+<text x="224" y="292" class="desc">the code it touches, before changing it</text>
+<text x="44" y="322" class="code" style="fill:#d9c58f">▸</text>
+<text x="70" y="322" class="name step">2. Ask</text>
+<text x="224" y="322" class="desc">only for choices that are yours, in one round</text>
 <text x="44" y="352" class="code" style="fill:#d9c58f">▸</text>
-<text x="70" y="352" class="name step">3. Ask</text>
-<text x="224" y="352" class="desc">at most once, only what needs your call</text>
+<text x="70" y="352" class="name step">3. Propose</text>
+<text x="224" y="352" class="desc">what will change, then wait for your go</text>
 <text x="44" y="382" class="code" style="fill:#9be37a">✓</text>
 <text x="70" y="382" class="name step">4. Build</text>
 <text x="224" y="382" class="desc">test first when behaviour changes</text>
 <text x="44" y="412" class="code" style="fill:#9be37a">✓</text>
 <text x="70" y="412" class="name step">5. Prove</text>
 <text x="224" y="412" class="desc">run it the way a user would</text>
-<text x="44" y="442" class="code" style="fill:#d9c58f">▸</text>
+<text x="44" y="442" class="code" style="fill:#9be37a">✓</text>
 <text x="70" y="442" class="name step">6. Report</text>
 <text x="224" y="442" class="desc">what changed, the evidence, what is left</text>
 </g>
@@ -41,7 +41,7 @@
 <rect x="24" y="486" width="812" height="344" rx="10" class="term"/>
 <path d="M24 524h812" stroke="#2a2a2c"/>
 <text x="42" y="511" class="bar">feature flow</text>
-<text x="42" y="558" class="code"><tspan class="cmd">&gt; /devflow:start</tspan></text>
+<text x="42" y="558" class="code"><tspan class="cmd">&gt; just ask, or /devflow:start</tspan></text>
 <text x="44" y="590" class="code" style="fill:#9be37a">✓</text>
 <text x="70" y="590" class="name step">1. Understand</text>
 <text x="224" y="590" class="desc">how the code works, what could go wrong</text>
@@ -50,7 +50,7 @@
 <text x="224" y="620" class="desc">look up facts, ask only what is yours</text>
 <text x="44" y="650" class="code" style="fill:#d9c58f">▸</text>
 <text x="70" y="650" class="name step">3. Plan</text>
-<text x="224" y="650" class="desc">types first if needed, then what and how</text>
+<text x="224" y="650" class="desc">what and how, then wait for your go</text>
 <text x="44" y="680" class="code" style="fill:#9be37a">✓</text>
 <text x="70" y="680" class="name step">4. Build</text>
 <text x="224" y="680" class="desc">a failing test, then the code to pass it</text>
@@ -69,10 +69,10 @@
 <rect x="24" y="848" width="812" height="250" rx="10" class="term"/>
 <path d="M24 886h812" stroke="#2a2a2c"/>
 <text x="42" y="873" class="bar">bug flow</text>
-<text x="42" y="920" class="code"><tspan class="cmd">&gt; /devflow:start</tspan></text>
+<text x="42" y="920" class="code"><tspan class="cmd">&gt; just ask, or /devflow:start</tspan></text>
 <text x="44" y="952" class="code" style="fill:#d9c58f">▸</text>
 <text x="70" y="952" class="name step">1. Diagnose</text>
-<text x="224" y="952" class="desc">prove the cause, stop if the fix is big</text>
+<text x="224" y="952" class="desc">prove the cause, then wait for your go</text>
 <text x="44" y="982" class="code" style="fill:#9be37a">✓</text>
 <text x="70" y="982" class="name step">2. Fix</text>
 <text x="224" y="982" class="desc">a regression test, then the root cause</text>

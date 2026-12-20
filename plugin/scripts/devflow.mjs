@@ -6,15 +6,17 @@
 //   devflow flow set <id> key=value... update a saved flow: step, next, branch, tickets, pr, title, status, flow
 //   devflow flow show <id>             everything a session needs to continue that flow, and nothing from the others
 //   devflow flow done <id>             mark a flow finished
+//   devflow intent                     after showing an intent: the user's next message, if it is go, approves it
 //   devflow session                    SessionStart hook: the baseline and no-comments rule, then the linked flow or the flows to continue
-//   devflow active                     UserPromptSubmit hook: reminds the agent of the linked flow on every message
-// The third hook, devflow-guard.mjs, links a conversation to the flow its devflow flow commands work on.
+//   devflow active                     UserPromptSubmit hook: opens the gate on go, and reminds the agent of the linked flow
+// The third hook, devflow-guard.mjs, links a conversation to the flow its devflow flow commands work on, marks the
+// gate when devflow intent runs, and holds edits until the go.
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { ADAPTERS } from './devflow-adapters.mjs'
-import { AGENTS, FLOW_ID, agentFor, currentAgent, hookAgent, hookPayload, linkedFlow, loadSettings, newFlowId, projectRoot } from './devflow-lib.mjs'
+import { AGENTS, APPROVAL, FLOW_ID, agentFor, currentAgent, gateHeld, hookAgent, hookPayload, isApproval, linkedFlow, loadSettings, newFlowId, projectRoot, readGate, setFlowApproved, writeGate } from './devflow-lib.mjs'
 
 // Hooks read their payload once here; the project folder comes from it, or from where the command runs.
 const HOOKS = ['session', 'active']
@@ -27,6 +29,7 @@ function settings () {
   const s = loadSettings(root)
   const { fast, strong } = AGENTS[installedAgent].closest
   console.log(`git guard: ${s.git_guard ? 'on' : 'off'}`)
+  console.log(`stop before changes: ${s.stop_before_changes ? (AGENTS[installedAgent].gate ? 'on' : `on, as a written rule only in ${AGENTS[installedAgent].label}`) : 'off'}`)
   console.log(`no code comments: ${s.no_comments ? 'on' : 'off'}`)
   console.log(`devflow baseline: ${s.baseline ? 'on' : 'off'}`)
   console.log(`adversarial review: ${s.adversarial_review}`)
@@ -258,9 +261,15 @@ const RULES = [['baseline', 'baseline.md'], ['no_comments', 'no-comments.md']]
 
 function rules () {
   const s = loadSettings(root)
-  return RULES.filter(([key]) => s[key]).map(([, file]) => {
-    try { return fs.readFileSync(path.join(PLUGIN, file), 'utf8').replace(/\r\n/g, '\n').trim() } catch { return '' }
+  return RULES.filter(([key]) => s[key]).map(([key, file]) => {
+    let text
+    try { text = fs.readFileSync(path.join(PLUGIN, file), 'utf8').replace(/\r\n/g, '\n').trim() } catch { return '' }
+    return key === 'baseline' && text && gateHeld(hookFrom, s) ? `${text}\n\n${intentCommand()}` : text
   }).filter(Boolean)
+}
+
+function intentCommand () {
+  return `devflow's intent command is \`node "${path.join(PLUGIN, 'scripts', 'devflow.mjs')}" intent\`, run from the project root.`
 }
 
 // The flow this conversation is linked to, if it is still running.
@@ -291,11 +300,36 @@ function hookInput () {
   try { return JSON.parse(fs.readFileSync(0, 'utf8')) || {} } catch { return {} }
 }
 
+// The gate on each message: go right after a shown intent approves it, for this conversation and its flow. Any other
+// message closes a pending intent, so a correction needs a revised one. A conversation already approved stays so
+// until a message that isn't go.
+function gate () {
+  if (!gateHeld(hookFrom, loadSettings(root))) return null
+  const was = readGate(root, input.session_id)
+  const go = isApproval(input.prompt)
+  if (go && was) {
+    writeGate(root, input.session_id, 'approved')
+    const id = linkedFlow(root, input.session_id)
+    setFlowApproved(root, id, true)
+    return 'devflow: the user said go. Build the intent you showed, as the main agent, through to its handoff. The go covers commits, pushing the branch and opening the pull request; merging stays with the user.'
+  }
+  if (was) writeGate(root, input.session_id, null)
+  if (go) return `devflow: the user said ${APPROVAL}, but no intent is waiting for it. Show the intent again, run devflow intent, and wait.`
+  return null
+}
+
 // UserPromptSubmit hook: a skill's instructions arrive once, so without this a plain follow-up message ("go with B")
 // gets answered as ordinary chat and the flow is dropped.
 function active () {
+  const out = [gate()]
   const state = linked()
-  if (state) emit('UserPromptSubmit', activeLine(state))
+  if (state) out.push(activeLine(state))
+  const text = out.filter(Boolean).join('\n\n')
+  if (text) emit('UserPromptSubmit', text)
+}
+
+function intent () {
+  console.log(`Intent shown. End your turn: a reply of ${APPROVAL} approves it.`)
 }
 
 const [cmd, ...args] = process.argv.slice(2)
@@ -304,7 +338,8 @@ else if (cmd === 'flows') flows()
 else if (cmd === 'flow') flow(args)
 else if (cmd === 'session') session()
 else if (cmd === 'active') active()
+else if (cmd === 'intent') intent()
 else {
-  console.error('usage: devflow settings | flows | flow new|set|show|done ...')
+  console.error('usage: devflow settings | flows | flow new|set|show|done ... | intent')
   process.exit(2)
 }

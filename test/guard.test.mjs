@@ -19,7 +19,7 @@ test('allows everything else', () => {
 
 test('the hook only blocks in a conversation on an unfinished flow', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'devflow-guard-'))
-  const env = { ...process.env, CLAUDE_PROJECT_DIR: root, CLAUDE_CONFIG_DIR: root }
+  const env = { ...process.env, CLAUDE_PROJECT_DIR: root, CLAUDE_CONFIG_DIR: root, DEVFLOW_STOP: 'off' }
   delete env.DEVFLOW_GUARD
   const push = session => execFileSync('node', [guard], { env, encoding: 'utf8', input: JSON.stringify({ session_id: session, cwd: root, tool_name: 'Bash', tool_input: { command: 'git push' } }) })
 

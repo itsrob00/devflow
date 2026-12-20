@@ -23,13 +23,14 @@ You need [Claude Code](https://code.claude.com/docs), [Node](https://nodejs.org)
    /devflow:start <what you want done>
    ```
 
-3. For a feature, answer its questions and approve the plan. Small bug fixes go ahead without a stop.
+3. Answer its questions, if it has any, then read the intent it shows and reply `go`. That one word covers the rest, up to an open pull request.
 
 Progress is saved after every step. To pick up where you left off in a new session, type `/devflow:continue`.
 
 ## How it works
 
 - **The baseline** is always on. Ask for a small change and the agent follows six careful steps, with no command to type.
+- **Every change stops once.** The agent shows an intent: the outcome, the files it will change, the decisions it took, and how it will prove the result. Reply `go` and it builds, checks, proves and ships without another word. In Claude Code and Codex a hook makes sure nothing changes before your go.
 - **The Feature flow** is for new or changed behaviour, of any size. It plans first and builds nothing until you say go. A large job is cut into tickets, and independent ones are built in parallel.
 - **The Bug flow** is for anything broken or slow. It reproduces the problem and proves the cause before fixing it, then adds a regression test so it stays fixed.
 
@@ -45,7 +46,7 @@ devflow itself is mostly written instructions, so an agent can still skip a step
 
 ## Good to know
 
-- **You stay in control.** The pull request lists every decision the agent made for you. While a flow runs, a git safety hook blocks `git push` and commands that destroy work, so you do the pushing.
+- **You stay in control.** The intent and the pull request list every decision the agent made for you. Your go lets it push its own branch, but a git safety hook blocks force pushes, pushes to the default branch and commands that destroy work. Merging is yours.
 - **Flows use more of your plan's usage** than a plain request, and a large job can take hours. For small changes, just ask.
 - **Mistakes can become checks.** When the agent keeps getting something wrong, `/devflow:learn` turns the fix into a design change, a type or a test.
 

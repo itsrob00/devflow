@@ -154,7 +154,7 @@ test('every session gets devflow baseline and the no-comments rule, each until i
   const context = (opts = {}) => JSON.parse(rules(opts)).hookSpecificOutput.additionalContext
   const plugin = path.dirname(path.dirname(script))
   const read = f => fs.readFileSync(path.join(plugin, f), 'utf8').replace(/\r\n/g, '\n').trim()
-  const baseline = read('baseline.md')
+  const baseline = `${read('baseline.md')}\n\ndevflow's intent command is \`node "${script}" intent\`, run from the project root.`
   const noComments = read('no-comments.md')
   assert.equal(noComments, "Don't add comments or docstrings to code you write or edit, including ones explaining the change, unless the user asks. Leave existing comments alone unless your change makes them wrong.")
   assert.equal(JSON.parse(rules()).hookSpecificOutput.hookEventName, 'SessionStart')

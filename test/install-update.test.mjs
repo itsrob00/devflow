@@ -123,7 +123,7 @@ test('update --local rewrites the installed copy from the current source and mov
   const record = readJson(s.userRecord)
   assert.equal(record.length, 1)
   assert.equal(record[0].version, '9.9.9')
-  assert.equal(readJson(path.join(s.home, '.codex', 'hooks.json')).hooks.PreToolUse.length, 1)
+  assert.equal(readJson(path.join(s.home, '.codex', 'hooks.json')).hooks.PreToolUse.length, 2)
   assert.equal(fs.readFileSync(path.join(s.home, '.codex', 'AGENTS.md'), 'utf8').split('devflow:begin').length, 2)
   assert.deepEqual(s.launches(), [])
 })

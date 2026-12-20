@@ -32,7 +32,7 @@ export function tree (dir) {
 
 const LOG_STUB = "import fs from 'node:fs'\nfs.appendFileSync(process.env.%LOG%, JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd() }) + '\\n')\nprocess.exit(Number(process.env.%EXIT% || 0))\n"
 
-const HOST_ENV = ['CLAUDE_PROJECT_DIR', 'CLAUDE_PLUGIN_ROOT', 'CLAUDE_CONFIG_DIR', 'DEVFLOW_GUARD', 'DEVFLOW_AGENT']
+const HOST_ENV = ['CLAUDE_PROJECT_DIR', 'CLAUDE_PLUGIN_ROOT', 'CLAUDE_CONFIG_DIR', 'DEVFLOW_GUARD', 'DEVFLOW_AGENT', 'DEVFLOW_STOP']
 
 function cleanEnv (env) {
   for (const k of HOST_ENV) delete env[k]
@@ -56,6 +56,7 @@ export function sandbox ({ name = 'devflow', source = repo } = {}) {
   write(skillsStub, LOG_STUB.replace('%LOG%', 'STUB_LOG').replace('%EXIT%', 'STUB_EXIT'))
   write(launchStub, LOG_STUB.replace('%LOG%', 'LAUNCH_LOG').replace('%EXIT%', 'LAUNCH_EXIT'))
   const env = cleanEnv({ ...process.env, HOME: home, USERPROFILE: home, DEVFLOW_SKILLS_CMD: skillsStub, STUB_LOG: skillsLog, DEVFLOW_UPDATE_CMD: launchStub, LAUNCH_LOG: launchLog })
+  env.DEVFLOW_STOP = 'off'
   const lines = file => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l)) : [])
   const runIn = (cwd, ...args) => spawnSync(process.execPath, [path.join(source, 'plugin', 'scripts', 'devflow-install.mjs'), ...args], { cwd, env, encoding: 'utf8' })
   return {
