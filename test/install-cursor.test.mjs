@@ -27,13 +27,9 @@ test('install --agent cursor puts every file where Cursor reads it and records t
 
   const hooks = readJson(path.join(s.home, '.cursor', 'hooks.json'))
   assert.equal(hooks.version, 1)
-  assert.deepEqual(Object.keys(hooks.hooks).sort(), ['postToolUse', 'preToolUse', 'sessionStart'])
+  assert.deepEqual(Object.keys(hooks.hooks).sort(), ['preToolUse', 'sessionStart'])
   assert.deepEqual(hooks.hooks.preToolUse, [{ command: `node "${path.join(runtime(s.home), 'devflow-guard.mjs')}" --agent cursor`, matcher: 'Shell', failClosed: true }])
-  assert.deepEqual(hooks.hooks.postToolUse, [{ command: `node "${path.join(runtime(s.home), 'devflow.mjs')}" track --agent cursor`, matcher: 'Shell' }])
-  assert.deepEqual(hooks.hooks.sessionStart, [
-    { command: `node "${path.join(runtime(s.home), 'devflow.mjs')}" reminder --agent cursor` },
-    { command: `node "${path.join(runtime(s.home), 'devflow.mjs')}" rules --agent cursor` }
-  ])
+  assert.deepEqual(hooks.hooks.sessionStart, [{ command: `node "${path.join(runtime(s.home), 'devflow.mjs')}" session --agent cursor` }])
   assert.doesNotMatch(JSON.stringify(hooks), /\$\{/)
 
   const rule = fs.readFileSync(path.join(s.home, '.cursor', 'rules', 'devflow.mdc'), 'utf8')

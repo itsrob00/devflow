@@ -6,19 +6,18 @@
 //   devflow flow set <id> key=value... update a saved flow: step, next, branch, tickets, pr, title, status, flow
 //   devflow flow show <id>             everything a session needs to continue that flow, and nothing from the others
 //   devflow flow done <id>             mark a flow finished
-//   devflow reminder                   SessionStart hook: tells the user when there are flows to continue
-//   devflow rules                      SessionStart hook: devflow baseline and the no-comments rule, when their settings are on
-//   devflow track                      PostToolUse hook: links this conversation to the flow its devflow flow commands work on
-//   devflow active                     UserPromptSubmit and SessionStart hook: reminds the agent of the linked flow on every message
+//   devflow session                    SessionStart hook: the baseline and no-comments rule, then the linked flow or the flows to continue
+//   devflow active                     UserPromptSubmit hook: reminds the agent of the linked flow on every message
+// The third hook, devflow-guard.mjs, links a conversation to the flow its devflow flow commands work on.
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { ADAPTERS } from './devflow-adapters.mjs'
-import { AGENTS, agentFor, currentAgent, hookAgent, hookPayload, loadSettings, projectRoot } from './devflow-lib.mjs'
+import { AGENTS, FLOW_ID, agentFor, currentAgent, hookAgent, hookPayload, linkedFlow, loadSettings, newFlowId, projectRoot } from './devflow-lib.mjs'
 
 // Hooks read their payload once here; the project folder comes from it, or from where the command runs.
-const HOOKS = ['reminder', 'rules', 'track', 'active']
+const HOOKS = ['session', 'active']
 const hookFrom = hookAgent(process.argv)
 const installedAgent = currentAgent()
 const input = HOOKS.includes(process.argv[2]) ? hookPayload(hookInput(), hookFrom) : null
@@ -29,7 +28,7 @@ function settings () {
   const { fast, strong } = AGENTS[installedAgent].closest
   console.log(`git guard: ${s.git_guard ? 'on' : 'off'}`)
   console.log(`no code comments: ${s.no_comments ? 'on' : 'off'}`)
-  console.log(`devflow baseline: ${s.mode ? 'on' : 'off'}`)
+  console.log(`devflow baseline: ${s.baseline ? 'on' : 'off'}`)
   console.log(`adversarial review: ${s.adversarial_review}`)
   console.log(`subagents at once: ${s.subagent_count}`)
   console.log(`subagent model: ${s.subagent_model === 'auto' ? `auto (simple tickets: ${fast}, complex tickets: ${strong})` : s.subagent_model}`)
@@ -44,16 +43,14 @@ const FIRST_STEP = { feature: '1. Understand', bug: '1. Diagnose' }
 const MERGED_INTO_FEATURE = ['big', 'small']
 const kindOf = name => MERGED_INTO_FEATURE.includes(name) ? 'feature' : name
 const FIELDS = ['step', 'next', 'branch', 'tickets', 'pr', 'title', 'status', 'flow']
-const ID = /^[a-z0-9][a-z0-9-]*$/
 
 const rel = p => path.relative(root, p).split(path.sep).join('/')
-const day = ms => new Date(ms).toISOString().slice(0, 10)
 const cap = s => s[0].toUpperCase() + s.slice(1)
 const fail = msg => { console.error(msg); process.exit(2) }
 
 // The folder name is the id, whatever state.json says, so a renamed or copied folder still reads and writes itself.
 function readState (id) {
-  if (!ID.test(id)) return null
+  if (!FLOW_ID.test(id)) return null
   const file = path.join(FLOWS_DIR, id, 'state.json')
   let s, mtime
   try { s = JSON.parse(fs.readFileSync(file, 'utf8')); mtime = fs.statSync(file).mtimeMs } catch (e) {
@@ -126,18 +123,12 @@ function ticketLine (state) {
   return `ready tickets: ${t.ready.map(f => path.basename(f)).join(', ')} in ${rel(dir)} (${t.open.length} of ${t.all.length} open)`
 }
 
-function slug (text) {
-  return text.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '').split('-').slice(0, 5).join('-') || `flow-${day(Date.now())}`
-}
-
 function flow ([sub, id, ...rest]) {
   if (sub === 'new') {
     const kind = kindOf((id || '').toLowerCase())
     if (!FIRST_STEP[kind] || !rest.length) fail(`usage: devflow flow new <${Object.keys(FIRST_STEP).join('|')}> <title>`)
     const title = rest.join(' ')
-    let newId = slug(title)
-    for (let i = 2; fs.existsSync(path.join(FLOWS_DIR, newId)); i++) newId = `${slug(title)}-${i}`
+    const newId = newFlowId(root, title)
     fs.mkdirSync(path.join(FLOWS_DIR, newId), { recursive: true })
     const ignore = path.join(root, '.devflow', '.gitignore')
     if (!fs.existsSync(ignore)) fs.writeFileSync(ignore, '*\n')
@@ -249,94 +240,69 @@ function startSkill () {
   return `read ${path.join(PLUGIN, 'skills', 'start', 'SKILL.md')} and follow it (in devflow's files, \${CLAUDE_PLUGIN_ROOT} means ${PLUGIN})`
 }
 
-// SessionStart hook: one line for the user, and the same for the agent, when this project has work to continue.
+// The line that tells the user, and the agent, that this project has work to continue.
 function reminder () {
   let found
-  try { found = collect() } catch { return }
+  try { found = collect() } catch { return null }
   const n = found.active.length
-  if (!n) return
+  if (!n) return null
   const titles = found.active.slice(0, 3).map(f => f.title)
   const more = n - titles.length
   const how = ADAPTERS[wordedFor] ? `${ADAPTERS[wordedFor].invoke.replace('{name}', 'continue')} in ${AGENTS[wordedFor].label}` : '/devflow:continue in Claude Code'
   const line = `devflow: ${n} unfinished flow${n === 1 ? '' : 's'} here (${titles.join(', ')}${more ? `, ${more} more` : ''}). Run devflow's continue skill to pick one up (${how}).`
-  emit('SessionStart', `${line} When the user asks to keep going without it, ${startSkill()} with that as the task; don't guess the flow or read flow folders yourself.`, line)
+  return { line, context: `${line} When the user asks to keep going without it, ${startSkill()} with that as the task; don't guess the flow or read flow folders yourself.` }
 }
 
-const NO_COMMENTS = "Don't add comments or docstrings to code you write or edit, including ones explaining the change, unless the user asks. Leave existing comments alone unless your change makes them wrong."
+// The always-on rules, each a file in the plugin that its setting turns on. Edit the file to change the rule.
+const RULES = [['baseline', 'baseline.md'], ['no_comments', 'no-comments.md']]
 
-// SessionStart hook, also after compaction, so the baseline and the rule outlive the summary.
 function rules () {
   const s = loadSettings(root)
-  const out = []
-  if (s.mode) {
-    try { out.push(fs.readFileSync(path.join(PLUGIN, 'baseline.md'), 'utf8').replace(/\r\n/g, '\n').trim()) } catch {}
-  }
-  if (s.no_comments) out.push(NO_COMMENTS)
-  if (out.length) emit('SessionStart', out.join('\n\n'))
+  return RULES.filter(([key]) => s[key]).map(([, file]) => {
+    try { return fs.readFileSync(path.join(PLUGIN, file), 'utf8').replace(/\r\n/g, '\n').trim() } catch { return '' }
+  }).filter(Boolean)
 }
 
-// A conversation's flow is kept in .devflow/sessions/<session id>, so the reminder needs no guessing among open flows.
-// /clear starts a new session, which leaves the old link behind.
-const SESSIONS_DIR = path.join(root, '.devflow', 'sessions')
-const SESSION = /^[A-Za-z0-9_-]+$/
+// The flow this conversation is linked to, if it is still running.
+function linked () {
+  const state = readState(linkedFlow(root, input.session_id) || '')
+  return state && !state.broken && state.status !== 'done' ? state : null
+}
+
+function activeLine (state) {
+  return `devflow: on flow ${state.id} (${cap(state.flow)}: ${state.title}), step ${state.step}. ` +
+    `Treat this message as part of it unless it's unrelated, and save progress with devflow flow set ${state.id}. ` +
+    `If the start skill isn't in context, ${startSkill()}, then run devflow flow show ${state.id}.`
+}
+
+// SessionStart hook, also after compaction so the rules outlive the summary. A conversation already on a flow is
+// reminded of it; a new one hears about the flows it could continue.
+function session () {
+  const out = rules()
+  const state = linked()
+  const r = state ? null : input.source === 'compact' ? null : reminder()
+  if (state) out.push(activeLine(state))
+  if (r) out.push(r.context)
+  if (out.length) emit('SessionStart', out.join('\n\n'), r?.line)
+}
 
 function hookInput () {
   if (process.stdin.isTTY) return {}
   try { return JSON.parse(fs.readFileSync(0, 'utf8')) || {} } catch { return {} }
 }
 
-function sessionFile (input) {
-  return typeof input.session_id === 'string' && SESSION.test(input.session_id) ? path.join(SESSIONS_DIR, input.session_id) : null
-}
-
-// PostToolUse hook on Bash: a devflow flow command names the flow this conversation works on.
-function track () {
-  const file = sessionFile(input)
-  const cmd = input.tool_input && input.tool_input.command
-  if (!file || typeof cmd !== 'string') return
-  const m = /devflow(?:\.mjs)?["']?\s+flow\s+(new|set|show|done)\b\s*([^\s;&|]*)/.exec(cmd)
-  if (!m) return
-  const res = input.tool_response
-  const out = typeof res === 'string' ? res : (res && typeof res.stdout === 'string' ? res.stdout : '')
-  const id = m[1] === 'new' ? (/(?:^|\s)([a-z0-9][a-z0-9-]*)\t\.devflow\/flows\//.exec(out)?.[1] ?? out.split('\t')[0].trim()) : m[2].replace(/^["']|["']$/g, '')
-  const state = readState(id)
-  if (!state || state.broken) return
-  if (m[1] === 'done') {
-    let linked = ''
-    try { linked = fs.readFileSync(file, 'utf8').trim() } catch {}
-    if (linked === id) fs.rmSync(file, { force: true })
-    return
-  }
-  fs.mkdirSync(SESSIONS_DIR, { recursive: true })
-  fs.writeFileSync(file, id + '\n')
-  const old = Date.now() - 30 * 864e5
-  for (const n of fs.readdirSync(SESSIONS_DIR)) {
-    try { if (fs.statSync(path.join(SESSIONS_DIR, n)).mtimeMs < old) fs.rmSync(path.join(SESSIONS_DIR, n)) } catch {}
-  }
-}
-
-// UserPromptSubmit hook, and SessionStart after compaction: a skill's instructions arrive once, so without this a
-// plain follow-up message ("go with B") gets answered as ordinary chat and the flow is dropped.
+// UserPromptSubmit hook: a skill's instructions arrive once, so without this a plain follow-up message ("go with B")
+// gets answered as ordinary chat and the flow is dropped.
 function active () {
-  const file = sessionFile(input)
-  if (!file) return
-  let id
-  try { id = fs.readFileSync(file, 'utf8').trim() } catch { return }
-  const state = readState(id)
-  if (!state || state.broken || state.status === 'done') return
-  emit(input.hook_event_name === 'SessionStart' ? 'SessionStart' : 'UserPromptSubmit',
-    `devflow: on flow ${state.id} (${cap(state.flow)}: ${state.title}), step ${state.step}. ` +
-    `Treat this message as part of it unless it's unrelated, and save progress with devflow flow set ${state.id}. ` +
-    `If the start skill isn't in context, ${startSkill()}, then run devflow flow show ${state.id}.`)
+  const state = linked()
+  if (state) emit('UserPromptSubmit', activeLine(state))
 }
 
 const [cmd, ...args] = process.argv.slice(2)
 if (cmd === 'settings') settings()
 else if (cmd === 'flows') flows()
 else if (cmd === 'flow') flow(args)
-else if (cmd === 'reminder') reminder()
-else if (cmd === 'rules') rules()
-else if (cmd === 'track') track()
+else if (cmd === 'session') session()
 else if (cmd === 'active') active()
 else {
   console.error('usage: devflow settings | flows | flow new|set|show|done ...')

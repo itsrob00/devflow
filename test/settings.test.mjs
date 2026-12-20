@@ -82,15 +82,16 @@ test('settings, flows and the hooks give the same results from a project subfold
   write(path.join(project, '.devflow', 'settings.json'), JSON.stringify({ adversarial_review: 'never', no_comments: false, mode: false }))
   run(project, ['flow', 'new', 'feature', 'CSV export'])
 
-  for (const args of [['settings'], ['flows'], ['reminder'], ['rules']]) {
+  for (const args of [['settings'], ['flows'], ['session']]) {
     assert.equal(run(sub, args), run(project, args), `devflow ${args.join(' ')}`)
   }
   assert.match(run(sub, ['settings']), /^adversarial review: never$/m)
   assert.match(run(sub, ['flows']), /^1\. csv-export · Feature/m)
-  assert.match(JSON.parse(run(sub, ['reminder'])).systemMessage, /1 unfinished flow here \(CSV export\)/)
-  assert.equal(run(sub, ['rules']), '')
+  const start = JSON.parse(run(sub, ['session']))
+  assert.match(start.systemMessage, /1 unfinished flow here \(CSV export\)/)
+  assert.match(start.hookSpecificOutput.additionalContext, /^devflow: 1 unfinished flow/)
 
-  run(sub, ['track'], { session_id: 's1', cwd: sub, tool_name: 'Bash', tool_input: { command: 'node devflow.mjs flow show csv-export' }, tool_response: { stdout: '' } })
+  execFileSync('node', [guard], { cwd: sub, env, encoding: 'utf8', input: JSON.stringify({ session_id: 's1', cwd: sub, tool_name: 'Bash', tool_input: { command: 'node devflow.mjs flow show csv-export' } }) })
   assert.ok(fs.existsSync(path.join(project, '.devflow', 'sessions', 's1')))
   assert.match(run(sub, ['active'], { session_id: 's1', cwd: sub, hook_event_name: 'UserPromptSubmit' }), /on flow csv-export/)
   assert.match(run(home, ['active'], { session_id: 's1', cwd: sub, hook_event_name: 'UserPromptSubmit' }), /on flow csv-export/)
@@ -116,4 +117,15 @@ test('a repo cannot turn the git guard off, but the user file can, and the guard
   write(path.join(home, '.config', 'devflow', 'settings.json'), JSON.stringify({ git_guard: false }))
   assert.equal(push(sub), '')
   assert.equal(push(home), '')
+})
+
+test('every setting has the same default and choices in devflow and in the /plugin options', async () => {
+  const { DEFAULTS, CHOICES } = await import('../plugin/scripts/devflow-lib.mjs')
+  const userConfig = JSON.parse(fs.readFileSync(new URL('../plugin/.claude-plugin/plugin.json', import.meta.url), 'utf8')).userConfig
+  assert.deepEqual(Object.keys(userConfig), Object.keys(DEFAULTS))
+  for (const [k, v] of Object.entries(userConfig)) {
+    assert.equal(v.default, DEFAULTS[k], k)
+    assert.equal(v.type, typeof DEFAULTS[k], k)
+    assert.deepEqual(v.options, CHOICES[k], k)
+  }
 })

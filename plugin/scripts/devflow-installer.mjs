@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { ADAPTERS, at } from './devflow-adapters.mjs'
 import { AGENTS, projectRoot } from './devflow-lib.mjs'
+import { BLOCKED } from './devflow-guard.mjs'
 
 const SKILLS_PIN = 'skills@1.7.4'
 
@@ -20,18 +21,7 @@ const SCRIPTS = path.dirname(fileURLToPath(import.meta.url))
 const PLUGIN = path.dirname(SCRIPTS)
 const PACKAGE = path.dirname(PLUGIN)
 
-const GUARDED = [
-  ['git', 'push'],
-  ['git', 'reset', '--hard'],
-  ['git', 'branch', '-D'],
-  ['git', 'clean', ['-f', '-fd', '-df', '-fx', '-xf', '-fdx', '-fxd', '-dfx', '-dxf', '-xfd', '-xdf', '--force']],
-  ['git', 'checkout', '.'],
-  ['git', 'checkout', '-f'],
-  ['git', 'checkout', '--force'],
-  ['git', 'switch', '-f'],
-  ['git', 'switch', '--discard-changes'],
-  ['git', 'restore', '.']
-]
+const GUARDED = BLOCKED.flatMap(r => r.prefixes.map(p => ['git', ...p]))
 
 const HOOK_FORMATS = { 'claude-json': claudeJson, 'cursor-json': cursorJson, 'opencode-plugin': opencodePlugin }
 const BACKSTOP_FORMATS = { 'codex-rules': codexRules }
@@ -184,7 +174,8 @@ function codexRules () {
   return header + GUARDED.map(p => `\nprefix_rule(\n    pattern=${starlark(p)},\n    decision="forbidden",\n    justification="devflow git guard: this command loses work or leaves the machine. Give the user the exact command to run.",\n)\n`).join('')
 }
 
-const GUARDED_TEXT = "don't run `git push`, `git reset --hard`, `git clean -f`, `git branch -D`, or any command that discards the whole working tree (`git checkout .`, `git checkout -f`, `git restore .`, `git switch --discard-changes`). Give the user the exact command to run instead."
+const code = r => `\`${r.says}\``
+const GUARDED_TEXT = `don't run ${BLOCKED.filter(r => !r.tree).map(code).join(', ')}, or any command that discards the whole working tree (${BLOCKED.filter(r => r.tree).map(code).join(', ')}). Give the user the exact command to run instead.`
 
 function instructionsBody (adapter, { pluginDir, ref, backstop }) {
   const devflow = `node "${ref(path.join(pluginDir, 'scripts', 'devflow.mjs'))}"`
@@ -427,7 +418,7 @@ function putRuntime (entry, { pluginDir, agent, scope }) {
   for (const dir of ['scripts', 'hooks']) {
     for (const rel of listFiles(path.join(PLUGIN, dir))) putFile(entry, path.join(pluginDir, dir, ...rel), fs.readFileSync(path.join(PLUGIN, dir, ...rel)))
   }
-  for (const name of ['baseline.md', 'CREDITS.md']) putFile(entry, path.join(pluginDir, name), fs.readFileSync(path.join(PLUGIN, name)))
+  for (const name of ['baseline.md', 'no-comments.md', 'CREDITS.md']) putFile(entry, path.join(pluginDir, name), fs.readFileSync(path.join(PLUGIN, name)))
   putFile(entry, path.join(pluginDir, 'agent.json'), JSON.stringify({ agent, scope }) + '\n')
 }
 

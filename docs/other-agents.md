@@ -68,7 +68,7 @@ Every install writes the git guard rules into the agent's always-on instructions
 
 - **Codex CLI.** Hooks run only in trusted projects. Until you trust a project, the written rules in `AGENTS.md` are all that guard it. If you keep an `AGENTS.override.md`, Codex reads it instead of `AGENTS.md` and never sees devflow's block, so copy the block across.
 - **Cursor.** Cursor's prompt hook can't add context, so the per-message reminder comes from the always-applied rule. The guard hook fails closed: if it errors, Cursor blocks the command. Cursor doesn't promise to load a rule from your home folder, so if devflow's rule doesn't show up in Cursor's rules, install with `--project` in each repo.
-- **OpenCode.** OpenCode has no session-start hook, so the plugin's per-prompt context hook carries the devflow baseline and the session-start reminder.
+- **OpenCode.** OpenCode has no session-start hook, so the plugin's per-prompt context hook carries what the session-start hook would: the devflow baseline, and the flow the conversation is on or the reminder of unfinished ones.
 
 The Codex `.rules` file is a second guard that doesn't depend on hooks. It blocks the guarded git commands in every session, not only during a flow, because it can't tell whether a flow is running. When you need one of them, run it yourself in a terminal; to lift the block, uninstall devflow for Codex. It only catches simple commands: Codex checks a `bash -c` script against the rules only when the script is a plain chain of commands, so a script with variables or `$(...)` gets past it. The hook guard still checks those.
 

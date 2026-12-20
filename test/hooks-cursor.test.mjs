@@ -71,52 +71,42 @@ test("without the --agent flag the guard keeps Claude Code's reply format", asyn
   assert.equal(empty.stdout, '')
 })
 
-test('the session-start reminder and rules answer with additional_context for Cursor', async () => {
+test('the session-start hook answers with additional_context for Cursor', async () => {
   const s = setup()
   const start = { ...common('conv-1', undefined, s.project), session_id: 'conv-1', hook_event_name: 'sessionStart', is_background_agent: false, composer_mode: 'agent' }
   delete start.cwd
+  const off = { CLAUDE_PLUGIN_OPTION_NO_COMMENTS: 'false', CLAUDE_PLUGIN_OPTION_BASELINE: 'false' }
 
-  assert.equal((await s.feed(devflow, ['reminder', '--agent', 'cursor'], start)).stdout, '')
+  assert.equal((await s.feed(devflow, ['session', '--agent', 'cursor'], start, off)).stdout, '')
   await s.feed(devflow, ['flow', 'new', 'bug', 'Cart total'], '', {}, s.project)
-  const reminder = JSON.parse((await s.feed(devflow, ['reminder', '--agent', 'cursor'], start)).stdout)
+  const reminder = JSON.parse((await s.feed(devflow, ['session', '--agent', 'cursor'], start, off)).stdout)
   assert.deepEqual(Object.keys(reminder), ['additional_context'])
   assert.match(reminder.additional_context, /^devflow: 1 unfinished flow here \(Cart total\)\. Run devflow's continue skill to pick one up \(\/devflow-continue in Cursor\)\. When the user asks to keep going without it, use the devflow-start skill /)
   assert.doesNotMatch(reminder.additional_context, /Claude Code/)
 
-  const rules = JSON.parse((await s.feed(devflow, ['rules', '--agent', 'cursor'], start)).stdout)
+  const rules = JSON.parse((await s.feed(devflow, ['session', '--agent', 'cursor'], start)).stdout)
   assert.deepEqual(Object.keys(rules), ['additional_context'])
-  assert.match(rules.additional_context, /^# devflow baseline\n[\s\S]*\n\nDon't add comments or docstrings/)
-  assert.equal((await s.feed(devflow, ['rules', '--agent', 'cursor'], start, { CLAUDE_PLUGIN_OPTION_NO_COMMENTS: 'false', CLAUDE_PLUGIN_OPTION_MODE: 'false' })).stdout, '')
+  assert.match(rules.additional_context, /^# devflow baseline\n[\s\S]*\n\nDon't add comments or docstrings[\s\S]*\n\ndevflow: 1 unfinished flow/)
 })
 
-test("a Cursor conversation is linked to its flow by postToolUse, and the guard then holds in it", async () => {
+test('a Cursor conversation is linked to its flow by the guard hook, and the guard then holds in it', async () => {
   const s = setup()
-  const ran = (await s.feed(devflow, ['flow', 'new', 'feature', 'CSV export'], '', {}, s.project)).stdout
-  assert.match(ran, /^csv-export\t/)
-  const command = 'node "/runtime/scripts/devflow.mjs" flow new feature CSV export'
-  const post = (conversation, c, output) => s.feed(devflow, ['track', '--agent', 'cursor'], {
-    ...common(conversation, s.sub, s.project),
-    hook_event_name: 'postToolUse',
-    tool_name: 'Shell',
-    tool_input: { command: c },
-    tool_output: JSON.stringify({ exitCode: 0, stdout: output }),
-    tool_use_id: 'call-2',
-    duration: 120
-  })
-  const push = conversation => s.feed(guard, ['--agent', 'cursor'], {
+  const shell = (conversation, command) => s.feed(guard, ['--agent', 'cursor'], {
     ...common(conversation, s.sub, s.project),
     hook_event_name: 'preToolUse',
     tool_name: 'Shell',
-    tool_input: { command: 'git push' }
+    tool_input: { command }
   })
+  const push = conversation => shell(conversation, 'git push')
 
   assert.equal(JSON.parse((await push('conv-9')).stdout).permission, 'allow')
-  const tracked = await post('conv-9', command, ran)
-  assert.equal(tracked.code, 0)
+  const linked = await shell('conv-9', 'node "/runtime/scripts/devflow.mjs" flow new feature CSV export')
+  assert.equal(JSON.parse(linked.stdout).permission, 'allow')
   assert.equal(fs.readFileSync(path.join(s.project, '.devflow', 'sessions', 'conv-9'), 'utf8'), 'csv-export\n')
+  assert.match((await s.feed(devflow, ['flow', 'new', 'feature', 'CSV export'], '', {}, s.project)).stdout, /^csv-export\t/)
   assert.equal(JSON.parse((await push('conv-9')).stdout).permission, 'deny')
   assert.equal(JSON.parse((await push('conv-10')).stdout).permission, 'allow')
 
-  await post('conv-11', 'git status', '')
+  await shell('conv-11', 'git status')
   assert.ok(!fs.existsSync(path.join(s.project, '.devflow', 'sessions', 'conv-11')))
 })

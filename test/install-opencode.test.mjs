@@ -165,7 +165,7 @@ test('the installed plugin is an OpenCode V2 plugin that hooks tool execution an
   const { mod, hooks } = await loaded(s)
   assert.equal(typeof mod.id, 'string')
   assert.equal(typeof mod.setup, 'function')
-  assert.deepEqual(Object.keys(hooks.tool).sort(), ['execute.after', 'execute.before'])
+  assert.deepEqual(Object.keys(hooks.tool), ['execute.before'])
   assert.deepEqual(Object.keys(hooks.session), ['context'])
 })
 
@@ -223,14 +223,12 @@ test('a devflow flow command run by the agent links its session to the flow, so 
   write(path.join(proj, '.devflow', 'flows', 'cart', 'state.json'), JSON.stringify({ flow: 'feature', status: 'active', title: 'Cart' }))
   const push = { tool: 'shell', sessionID: 'ses_new', input: { command: 'git push' } }
   assert.equal(await tryRun(hooks.tool['execute.before'], push), null)
-  const cmd = 'node "/x/devflow.mjs" flow set cart --step 2'
-  await hooks.tool['execute.after']({ tool: 'shell', sessionID: 'ses_new', input: { command: cmd }, status: 'completed', result: { output: 'ok' } })
+  const cmd = 'node "/x/devflow.mjs" flow set cart step=2'
+  assert.equal(await tryRun(hooks.tool['execute.before'], { tool: 'shell', sessionID: 'ses_new', input: { command: cmd } }), null)
   assert.equal(fs.readFileSync(path.join(proj, '.devflow', 'sessions', 'ses_new'), 'utf8').trim(), 'cart')
   assert.ok(await tryRun(hooks.tool['execute.before'], push))
-  await hooks.tool['execute.after']({ tool: 'read', sessionID: 'ses_x', input: { command: cmd }, status: 'completed', result: 'ok' })
+  await tryRun(hooks.tool['execute.before'], { tool: 'read', sessionID: 'ses_x', input: { command: cmd } })
   assert.ok(!fs.existsSync(path.join(proj, '.devflow', 'sessions', 'ses_x')))
-  await hooks.tool['execute.after']({ tool: 'shell', sessionID: 'ses_err', input: { command: cmd }, status: 'error', error: { message: 'x' } })
-  assert.ok(!fs.existsSync(path.join(proj, '.devflow', 'sessions', 'ses_err')))
 })
 
 const texts = event => event.system.map(p => p.text)
@@ -351,10 +349,9 @@ test('the plugin passes --agent opencode to every devflow script it runs', async
   write(path.join(dir, 'devflow.mjs'), stub)
   const { hooks } = await loaded(s)
   await hooks.tool['execute.before']({ tool: 'shell', sessionID: 'ses_a', input: { command: 'git status' } })
-  await hooks.tool['execute.after']({ tool: 'shell', sessionID: 'ses_a', input: { command: 'node devflow.mjs flow show x' }, status: 'completed', result: 'ok' })
   await hooks.session.context({ sessionID: 'ses_a', system: [] })
   const argv = fs.readFileSync(log, 'utf8').trim().split('\n').map(l => JSON.parse(l))
-  assert.deepEqual(argv.map(a => a.filter(x => x !== '--agent' && x !== 'opencode')), [[], ['track'], ['rules'], ['reminder'], ['active']])
+  assert.deepEqual(argv.map(a => a.filter(x => x !== '--agent' && x !== 'opencode')), [[], ['active'], ['session']])
   for (const a of argv) assert.deepEqual(a.slice(-2), ['--agent', 'opencode'])
 })
 
@@ -380,7 +377,7 @@ test('tool events without a session id use the session the context hook last saw
   const before = hooks.tool['execute.before']
   assert.equal(await tryRun(before, { tool: 'shell', input: { command: 'git push' } }), null)
   await hooks.session.context({ sessionID: 'ses_ctx', system: [], messages: [], tools: {}, options: {} })
-  await hooks.tool['execute.after']({ tool: 'shell', input: { command: 'node "/x/devflow.mjs" flow show cart' }, status: 'completed', result: { output: 'ok' } })
+  assert.equal(await tryRun(before, { tool: 'shell', input: { command: 'node "/x/devflow.mjs" flow show cart' } }), null)
   assert.equal(fs.readFileSync(path.join(proj, '.devflow', 'sessions', 'ses_ctx'), 'utf8').trim(), 'cart')
   assert.ok(await tryRun(before, { tool: 'shell', input: { command: 'git push' } }))
   assert.equal(await tryRun(before, { tool: 'shell', sessionID: 'ses_other', input: { command: 'git push' } }), null)

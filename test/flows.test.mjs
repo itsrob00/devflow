@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { devflow as script, write } from './helpers.mjs'
+import { devflow as script, guard, write } from './helpers.mjs'
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'devflow-flows-'))
 const run = (root, ...args) => execFileSync('node', [script, ...args], { cwd: root, encoding: 'utf8', env: { ...process.env, TMPDIR: root, TMP: root, TEMP: root } })
@@ -132,31 +132,38 @@ test('flows survives broken state, keeps ids to their folders, and refuses paths
   for (const gone of ['show', 'doctor', 'pstack-models']) assert.throws(() => run(root, gone), /usage: devflow settings \| flows \| flow/)
 })
 
-test('the session-start reminder names unfinished flows, and stays quiet without any', () => {
+test('the session-start hook names unfinished flows, and stays quiet without any', () => {
   const root = tmp()
-  assert.equal(run(root, 'reminder'), '')
+  const session = (input = {}) => execFileSync('node', [script, 'session'], { cwd: root, encoding: 'utf8', input: JSON.stringify(input), env: { ...process.env, HOME: root, USERPROFILE: root, CLAUDE_PLUGIN_OPTION_NO_COMMENTS: 'false', CLAUDE_PLUGIN_OPTION_BASELINE: 'false' } })
+  assert.equal(session(), '')
   run(root, 'flow', 'new', 'bug', 'Cart total')
   run(root, 'flow', 'new', 'feature', 'Rename tab')
   run(root, 'flow', 'done', 'rename-tab')
-  const out = JSON.parse(run(root, 'reminder'))
+  const out = JSON.parse(session({ source: 'startup' }))
   assert.equal(out.systemMessage, "devflow: 1 unfinished flow here (Cart total). Run devflow's continue skill to pick one up (/devflow:continue in Claude Code).")
   assert.equal(out.hookSpecificOutput.hookEventName, 'SessionStart')
   assert.match(out.hookSpecificOutput.additionalContext, /don't guess the flow or read flow folders yourself/)
+  assert.equal(session({ source: 'compact' }), '')
 })
 
 test('every session gets devflow baseline and the no-comments rule, each until its setting is turned off', () => {
   const root = tmp()
   const cfg = path.join(root, 'cfg')
-  const env = opts => ({ ...process.env, HOME: root, USERPROFILE: root, CLAUDE_CONFIG_DIR: cfg, CLAUDE_PLUGIN_OPTION_NO_COMMENTS: '', CLAUDE_PLUGIN_OPTION_MODE: '', ...opts })
-  const rules = (opts = {}) => execFileSync('node', [script, 'rules'], { cwd: root, encoding: 'utf8', env: env(opts) })
+  const env = opts => ({ ...process.env, HOME: root, USERPROFILE: root, CLAUDE_CONFIG_DIR: cfg, CLAUDE_PLUGIN_OPTION_NO_COMMENTS: '', CLAUDE_PLUGIN_OPTION_BASELINE: '', CLAUDE_PLUGIN_OPTION_MODE: '', ...opts })
+  const rules = (opts = {}) => execFileSync('node', [script, 'session'], { cwd: root, encoding: 'utf8', env: env(opts), input: '{}' })
   const context = (opts = {}) => JSON.parse(rules(opts)).hookSpecificOutput.additionalContext
-  const mode = fs.readFileSync(path.join(path.dirname(path.dirname(script)), 'baseline.md'), 'utf8').replace(/\r\n/g, '\n').trim()
+  const plugin = path.dirname(path.dirname(script))
+  const read = f => fs.readFileSync(path.join(plugin, f), 'utf8').replace(/\r\n/g, '\n').trim()
+  const baseline = read('baseline.md')
+  const noComments = read('no-comments.md')
+  assert.equal(noComments, "Don't add comments or docstrings to code you write or edit, including ones explaining the change, unless the user asks. Leave existing comments alone unless your change makes them wrong.")
   assert.equal(JSON.parse(rules()).hookSpecificOutput.hookEventName, 'SessionStart')
-  assert.equal(context(), `${mode}\n\nDon't add comments or docstrings to code you write or edit, including ones explaining the change, unless the user asks. Leave existing comments alone unless your change makes them wrong.`)
-  assert.match(context({ CLAUDE_PLUGIN_OPTION_MODE: 'false' }), /^Don't add comments/)
-  assert.equal(context({ CLAUDE_PLUGIN_OPTION_NO_COMMENTS: 'false' }), mode)
-  assert.equal(rules({ CLAUDE_PLUGIN_OPTION_NO_COMMENTS: 'false', CLAUDE_PLUGIN_OPTION_MODE: 'false' }), '')
-  assert.ok(context({ DEVFLOW_AGENT: 'codex' }).startsWith(`${mode}\n\nDon't add comments`))
+  assert.equal(context(), `${baseline}\n\n${noComments}`)
+  assert.equal(context({ CLAUDE_PLUGIN_OPTION_BASELINE: 'false' }), noComments)
+  assert.equal(context({ CLAUDE_PLUGIN_OPTION_MODE: 'false' }), noComments, 'the old name of the baseline setting still works')
+  assert.equal(context({ CLAUDE_PLUGIN_OPTION_NO_COMMENTS: 'false' }), baseline)
+  assert.equal(rules({ CLAUDE_PLUGIN_OPTION_NO_COMMENTS: 'false', CLAUDE_PLUGIN_OPTION_BASELINE: 'false' }), '')
+  assert.ok(context({ DEVFLOW_AGENT: 'codex' }).startsWith(`${baseline}\n\n${noComments}`))
   write(path.join(cfg, 'settings.json'), JSON.stringify({ pluginConfigs: { 'devflow@devflow': { options: { no_comments: false, mode: false } } } }))
   assert.equal(rules(), '')
   assert.match(execFileSync('node', [script, 'settings'], { cwd: root, encoding: 'utf8', env: env() }), /^no code comments: off\ndevflow baseline: off$/m)
@@ -171,18 +178,19 @@ test('devflow baseline stays small, names no command or host, and keeps its seve
   assert.doesNotMatch(mode, /^8\. /m)
 })
 
-test('a conversation is linked to the flow its commands work on, reminded of it on every message, and let go when it is done', () => {
+test('the guard hook links a conversation to the flow its commands work on, and the other hooks remind it until the flow is done', () => {
   const root = tmp()
-  const hook = (cmd, input) => execFileSync('node', [script, cmd], { cwd: root, encoding: 'utf8', input: JSON.stringify(input), env: { ...process.env, CLAUDE_PROJECT_DIR: root } })
-  const bash = (session, command, stdout = '') => hook('track', { session_id: session, tool_name: 'Bash', tool_input: { command }, tool_response: { stdout } })
-  const prompt = session => hook('active', { session_id: session, hook_event_name: 'UserPromptSubmit', prompt: 'go with B' })
+  const env = { ...process.env, CLAUDE_PROJECT_DIR: root, HOME: root, USERPROFILE: root, CLAUDE_PLUGIN_OPTION_NO_COMMENTS: 'false', CLAUDE_PLUGIN_OPTION_BASELINE: 'false' }
+  const hook = (file, args, input) => execFileSync('node', [file, ...args], { cwd: root, encoding: 'utf8', input: JSON.stringify(input), env })
+  const bash = (session, command) => hook(guard, [], { session_id: session, tool_name: 'Bash', tool_input: { command } })
+  const prompt = session => hook(script, ['active'], { session_id: session, hook_event_name: 'UserPromptSubmit', prompt: 'go with B' })
   const devflow = 'node "/plugins/devflow/scripts/devflow.mjs"'
 
-  const created = run(root, 'flow', 'new', 'feature', 'CSV export')
   run(root, 'flow', 'new', 'bug', 'Cart total')
   assert.equal(prompt('s1'), '')
 
-  bash('s1', `${devflow} flow new feature CSV export`, created)
+  bash('s1', `${devflow} flow new feature CSV export`)
+  run(root, 'flow', 'new', 'feature', 'CSV export')
   const out = JSON.parse(prompt('s1'))
   assert.equal(out.hookSpecificOutput.hookEventName, 'UserPromptSubmit')
   assert.match(out.hookSpecificOutput.additionalContext, /^devflow: on flow csv-export \(Feature: CSV export\), step 1\. Understand\./)
@@ -193,8 +201,10 @@ test('a conversation is linked to the flow its commands work on, reminded of it 
   bash('s2', `cd app && ${devflow} flow show cart-total && echo ok`)
   run(root, 'flow', 'set', 'cart-total', 'step=3. Fix')
   assert.match(prompt('s2'), /flow cart-total \(Bug: Cart total\), step 3\. Fix/)
-  const compact = JSON.parse(hook('active', { session_id: 's2', hook_event_name: 'SessionStart', source: 'compact' }))
+  const compact = JSON.parse(hook(script, ['session'], { session_id: 's2', hook_event_name: 'SessionStart', source: 'compact' }))
   assert.equal(compact.hookSpecificOutput.hookEventName, 'SessionStart')
+  assert.match(compact.hookSpecificOutput.additionalContext, /^devflow: on flow cart-total/)
+  assert.equal(compact.systemMessage, undefined)
 
   bash('s2', `${devflow} flow show nope`)
   bash('s2', 'git status')
@@ -202,13 +212,9 @@ test('a conversation is linked to the flow its commands work on, reminded of it 
   assert.match(prompt('s2'), /flow cart-total/)
   assert.ok(!fs.existsSync(path.join(root, '.devflow', 'x')))
 
-  bash('s2', `${devflow} flow done csv-export`)
-  assert.match(prompt('s2'), /flow cart-total/)
   run(root, 'flow', 'done', 'cart-total')
   assert.equal(prompt('s2'), '')
-  bash('s2', `${devflow} flow done cart-total`)
-  assert.ok(!fs.existsSync(path.join(root, '.devflow', 'sessions', 's2')))
-  assert.equal(hook('active', {}), '')
+  assert.equal(hook(script, ['active'], {}), '')
 })
 
 test('a flow saved with its PR is marked done when the PR merges, and stays listed while it is open or closed', { skip: process.platform === 'win32' && 'the gh stub is a sh script, which Windows cannot run' }, () => {

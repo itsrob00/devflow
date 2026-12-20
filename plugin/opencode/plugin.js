@@ -37,14 +37,6 @@ function commandOf (event) {
   return typeof command === 'string' ? command : null
 }
 
-function textOf (result) {
-  if (typeof result === 'string') return result
-  if (!result || typeof result !== 'object') return ''
-  for (const key of ['output', 'stdout', 'text']) if (typeof result[key] === 'string') return result[key]
-  const parts = Array.isArray(result.content) ? result.content : Array.isArray(result) ? result : []
-  return parts.map(p => (typeof p === 'string' ? p : typeof p?.text === 'string' ? p.text : '')).join('')
-}
-
 function contextOf (reply) {
   const text = reply?.hookSpecificOutput?.additionalContext
   return typeof text === 'string' ? text : ''
@@ -67,33 +59,15 @@ export default {
       if (out?.permissionDecision === 'deny') throw new Error(out.permissionDecisionReason || 'devflow git guard: blocked')
     })
 
-    await ctx.tool.hook('execute.after', event => {
-      const command = commandOf(event)
-      if (command === null || event.status !== 'completed' || !command.includes('devflow')) return
-      run(cwd, 'devflow.mjs', ['track'], {
-        session_id: sessionOf(event),
-        cwd,
-        tool_name: 'Bash',
-        tool_input: { command },
-        tool_response: { stdout: textOf(event.result) }
-      })
-    })
-
+    // OpenCode has no session-start hook and rebuilds the system prompt on every call, so this adds devflow's
+    // session-start text to each one: worked out once per session, or again while the session is on a flow.
     await ctx.session.hook('context', event => {
       lastSession = event.sessionID
-      const payload = { session_id: event.sessionID, cwd }
-      let start = starts.get(event.sessionID)
-      if (!start) {
-        start = {
-          rules: contextOf(run(cwd, 'devflow.mjs', ['rules'], { ...payload, hook_event_name: 'SessionStart' }).reply),
-          reminder: contextOf(run(cwd, 'devflow.mjs', ['reminder'], { ...payload, hook_event_name: 'SessionStart' }).reply)
-        }
-        starts.set(event.sessionID, start)
-      }
-      const active = contextOf(run(cwd, 'devflow.mjs', ['active'], { ...payload, hook_event_name: 'UserPromptSubmit' }).reply)
-      for (const text of [start.rules, active || start.reminder]) {
-        if (text) event.system.push({ type: 'text', text })
-      }
+      const session = source => contextOf(run(cwd, 'devflow.mjs', ['session'], { session_id: event.sessionID, cwd, hook_event_name: 'SessionStart', source }).reply)
+      const onFlow = contextOf(run(cwd, 'devflow.mjs', ['active'], { session_id: event.sessionID, cwd, hook_event_name: 'UserPromptSubmit' }).reply)
+      if (!onFlow && !starts.has(event.sessionID)) starts.set(event.sessionID, session('startup'))
+      const text = onFlow ? session('compact') : starts.get(event.sessionID)
+      if (text) event.system.push({ type: 'text', text })
     })
   }
 }

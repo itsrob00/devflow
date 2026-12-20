@@ -320,8 +320,8 @@ test('devflow active works from an installed runtime copy, pointing at the insta
   const exec = (args, input) => spawnSync(process.execPath, [script, ...args], { cwd: s.project, env, encoding: 'utf8', input })
   const created = exec(['flow', 'new', 'feature', 'CSV export'])
   assert.equal(created.status, 0, created.stderr)
-  const track = exec(['track'], JSON.stringify({ session_id: 's1', tool_name: 'Bash', tool_input: { command: 'devflow flow new feature CSV export' }, tool_response: { stdout: created.stdout } }))
-  assert.equal(track.status, 0, track.stderr)
+  const guard = spawnSync(process.execPath, [path.join(path.dirname(script), 'devflow-guard.mjs')], { cwd: s.project, env, encoding: 'utf8', input: JSON.stringify({ session_id: 's1', tool_name: 'Bash', tool_input: { command: 'devflow flow show csv-export' } }) })
+  assert.equal(guard.status, 0, guard.stderr)
   const active = exec(['active'], JSON.stringify({ session_id: 's1', hook_event_name: 'UserPromptSubmit' }))
   assert.equal(active.status, 0, active.stderr)
   const text = JSON.parse(active.stdout).hookSpecificOutput.additionalContext

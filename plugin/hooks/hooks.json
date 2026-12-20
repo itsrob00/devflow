@@ -13,40 +13,11 @@
     ],
     "SessionStart": [
       {
-        "matcher": "startup|clear",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/devflow.mjs\" reminder"
-          }
-        ]
-      },
-      {
         "matcher": "startup|clear|compact",
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/devflow.mjs\" rules"
-          }
-        ]
-      },
-      {
-        "matcher": "compact",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/devflow.mjs\" active"
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/devflow.mjs\" track"
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/devflow.mjs\" session"
           }
         ]
       }

@@ -7,7 +7,7 @@ export const ADAPTERS = {
     hooks: {
       format: 'claude-json',
       file: '.codex/hooks.json',
-      events: { PreToolUse: 'PreToolUse', PostToolUse: 'PostToolUse', SessionStart: 'SessionStart', UserPromptSubmit: 'UserPromptSubmit' },
+      events: { PreToolUse: 'PreToolUse', SessionStart: 'SessionStart', UserPromptSubmit: 'UserPromptSubmit' },
       tools: { Bash: 'Bash' }
     },
     backstop: { format: 'codex-rules', file: '.codex/rules/devflow.rules' },
@@ -24,7 +24,7 @@ export const ADAPTERS = {
     hooks: {
       format: 'cursor-json',
       file: { user: '.cursor/hooks.json', project: '.cursor/hooks.json' },
-      events: { PreToolUse: 'preToolUse', PostToolUse: 'postToolUse', SessionStart: 'sessionStart' },
+      events: { PreToolUse: 'preToolUse', SessionStart: 'sessionStart' },
       tools: { Bash: 'Shell' },
       failClosed: ['preToolUse']
     },
