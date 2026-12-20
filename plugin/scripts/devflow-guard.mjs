@@ -91,7 +91,8 @@ export function parse (cmd) {
       let j = i + 1
       let s = ''
       while (j < cmd.length && cmd[j] !== '"') {
-        if (cmd[j] === '\\' && j + 1 < cmd.length) { s += cmd[j + 1]; j += 2; continue }
+        // Inside double quotes a backslash escapes only $ ` " \ and a newline, so a Windows path keeps its backslashes.
+        if (cmd[j] === '\\' && j + 1 < cmd.length && '$`"\\\n'.includes(cmd[j + 1])) { s += cmd[j + 1]; j += 2; continue }
         if (cmd[j] === '$' && cmd[j + 1] === '(') { const k = matchParen(cmd, j + 1); nested.push(cmd.slice(j + 2, k)); s += cmd.slice(j, k + 1); j = k + 1; continue }
         if (cmd[j] === '`') { const k = cmd.indexOf('`', j + 1); nested.push(cmd.slice(j + 1, k < 0 ? cmd.length : k)); j = k < 0 ? cmd.length : k + 1; continue }
         s += cmd[j++]
@@ -218,7 +219,7 @@ function checkSegment ({ words, heredocs }, depth, ctx) {
     while (w.length && (w[0].startsWith('-') || /^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0]) || /^\d+[smhd]?$/.test(w[0]))) w.shift()
   }
   if (!w.length) return null
-  const cmd = path.basename(w[0])
+  const cmd = w[0].split(/[\\/]/).pop()
   const args = w.slice(1)
   if (['bash', 'sh', 'zsh', 'dash'].includes(cmd)) {
     const k = args.findIndex(a => a === '-c' || /^-[a-z]*c$/.test(a))
@@ -296,9 +297,12 @@ export function editAllowed (root, cwd, file) {
   return parts[0] === '.devflow' || parts.some(p => /prototype/i.test(p))
 }
 
+// A word that runs devflow's CLI. Split on both slashes, so a Windows path matches on any platform.
+const isDevflow = w => /^devflow(\.mjs)?$/.test(w.split(/[\\/]/).pop())
+
 // The command marks a shown intent: devflow intent.
 export function marksIntent (command) {
-  return parse(command).segments.some(({ words }) => words.some((w, k) => /^devflow(\.mjs)?$/.test(path.basename(w)) && words[k + 1] === 'intent'))
+  return parse(command).segments.some(({ words }) => words.some((w, k) => isDevflow(w) && words[k + 1] === 'intent'))
 }
 
 // ---------- main ----------
@@ -316,7 +320,7 @@ export function inFlow (root, sessionId) {
 // The flow a devflow flow new, set or show command works on. For new it's the id the command is about to create.
 export function flowOf (root, command) {
   for (const { words } of parse(command).segments) {
-    const i = words.findIndex((w, k) => /^devflow(\.mjs)?$/.test(path.basename(w)) && words[k + 1] === 'flow')
+    const i = words.findIndex((w, k) => isDevflow(w) && words[k + 1] === 'flow')
     if (i < 0) continue
     const [sub, id, ...rest] = words.slice(i + 2)
     if (sub === 'new' && rest.length) return newFlowId(root, rest.join(' '))

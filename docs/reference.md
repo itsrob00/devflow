@@ -101,3 +101,4 @@ devflow saves every flow in the project under `.devflow/flows/` (git-ignored): i
 - From 1.3.5 the baseline setting is called `baseline`. A value saved as `mode` still applies.
 - From 1.3.6 a plan lists what it leaves out under Not doing, and prove builds a verification skill only when you pull it in from there.
 - From 1.3.7 every change stops once: the agent shows an intent (Outcome, Changes, Decisions, Verification) and waits for you to reply `go`. Plain requests stop too, and the Bug flow always stops after Diagnose. Your go covers pushing the branch and opening the pull request. A flow approved before 1.3.7 shows its intent again before it changes more files.
+- From 1.3.8 devflow sees its intent and flow commands when the path uses Windows backslashes, so a go on Windows approves the intent.
