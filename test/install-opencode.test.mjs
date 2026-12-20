@@ -23,7 +23,7 @@ test('install --agent opencode puts every file where OpenCode V2 reads it, regis
   }
   const start = fs.readFileSync(path.join(skills, 'devflow-start', 'SKILL.md'), 'utf8')
   assert.ok(start.includes('`@devflow-continue`'))
-  for (const f of ['small', 'feature', 'bug', 'big']) assert.ok(fs.existsSync(path.join(skills, 'devflow-start', 'flows', `${f}.md`)))
+  for (const f of ['feature', 'bug']) assert.ok(fs.existsSync(path.join(skills, 'devflow-start', 'flows', `${f}.md`)))
 
   const plugin = path.join(config(s.home), 'devflow-plugin')
   const pkg = readJson(path.join(plugin, 'package.json'))

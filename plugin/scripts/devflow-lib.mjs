@@ -107,13 +107,16 @@ export function pluginOptions () {
   return { ...opts, ...(key ? all[key].options || {} : {}) }
 }
 
+const isTicketWorktree = dir => path.basename(path.dirname(dir)) === 'worktrees' && path.basename(path.dirname(path.dirname(dir))) === '.devflow'
+
 // The project a command or hook works on. A host that names the folder is trusted as-is; otherwise
-// walk up from where we are to the git root, so a run from a subfolder finds the same project.
+// walk up from where we are to the git root, so a run from a subfolder finds the same project. A ticket's worktree
+// in .devflow/worktrees is a git root too, but its flow is saved in the project above it.
 export function projectRoot (hook) {
   if (hook && process.env.CLAUDE_PROJECT_DIR) return path.resolve(process.env.CLAUDE_PROJECT_DIR)
   const start = path.resolve((hook && typeof hook.cwd === 'string' && hook.cwd) || process.cwd())
   for (let dir = start; ; dir = path.dirname(dir)) {
-    if (fs.existsSync(path.join(dir, '.git'))) return dir
+    if (fs.existsSync(path.join(dir, '.git')) && !isTicketWorktree(dir)) return dir
     if (path.dirname(dir) === dir) return start
   }
 }

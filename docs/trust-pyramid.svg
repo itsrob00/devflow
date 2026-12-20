@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 498" width="860" height="498" role="img" aria-labelledby="title desc">
+<title id="title">The trust pyramid</title>
+<desc id="desc">Four layers from the base up: design, automated checks, verification and written rules, with the devflow steps that use each.</desc>
+<defs>
+<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0"/></filter>
+<radialGradient id="shade" cx=".3" cy=".4" r=".8"><stop offset=".4" stop-opacity="0"/><stop offset="1" stop-opacity=".45"/></radialGradient>
+<clipPath id="card"><rect width="860" height="498" rx="14"/></clipPath>
+</defs>
+<style>text{font-family:Inter,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#f2f2f0}.bar,.code,.name,.desc,.src,.stop,.prompt{font-family:"DejaVu Sans Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.term{fill:#121213;stroke:#333336}.h1{font-size:72px;font-weight:800;letter-spacing:-3px}.prompt{font-size:58px;font-weight:600;letter-spacing:0;fill:#8b8b88}.cur{font-size:50px;letter-spacing:0;fill:#5a5a58}.pitch{font-size:25px;font-weight:700}.sub{font-size:17.5px;fill:#b8b8b4}.tier{font-size:20px;font-weight:700}.bar{font-size:15px;fill:#a3a3a0}.code,.name{font-size:16.5px;fill:#f2f2f0}.cmd{font-weight:700}.desc{font-size:15.5px;fill:#b8b8b4}.src{font-size:15px}.stop{font-size:12.5px;font-weight:700}</style>
+<g clip-path="url(#card)"><rect width="860" height="498" fill="#0b0b0c"/><rect width="860" height="498" filter="url(#grain)" opacity=".16"/><rect width="860" height="498" fill="url(#shade)"/></g>
+<rect x=".5" y=".5" width="859" height="497" rx="14" fill="none" stroke="#333336"/>
+<text x="28" y="52" class="pitch">The trust pyramid</text>
+<text x="28" y="80" class="sub">The lower the layer, the harder it is for an agent to skip.</text>
+<rect x="210" y="104" width="440" height="86" rx="10" class="term"/>
+<text x="430" y="132" class="tier" text-anchor="middle" style="fill:#a3a3a0">4. Written rules</text>
+<text x="430" y="155" class="sub" text-anchor="middle">Guidance for judgement calls.</text>
+<text x="430" y="177" class="desc" text-anchor="middle">in devflow: the seven rules</text>
+<rect x="150" y="198" width="560" height="86" rx="10" class="term"/>
+<text x="430" y="226" class="tier" text-anchor="middle" style="fill:#8fb8de">3. Verification</text>
+<text x="430" y="249" class="sub" text-anchor="middle">Independent reviewers and real runs.</text>
+<text x="430" y="271" class="desc" text-anchor="middle">in devflow: Review, Check, Prove, Diagnose</text>
+<rect x="87" y="292" width="686" height="86" rx="10" class="term"/>
+<text x="430" y="320" class="tier" text-anchor="middle" style="fill:#9be37a">2. Automated checks</text>
+<text x="430" y="343" class="sub" text-anchor="middle">Types, lint and tests that fail on a mistake.</text>
+<text x="430" y="365" class="desc" text-anchor="middle">in devflow: Build, Fix</text>
+<rect x="24" y="386" width="812" height="86" rx="10" class="term"/>
+<text x="430" y="414" class="tier" text-anchor="middle" style="fill:#d9c58f">1. Design</text>
+<text x="430" y="437" class="sub" text-anchor="middle">Structure that makes the wrong code hard to write.</text>
+<text x="430" y="459" class="desc" text-anchor="middle">in devflow: Understand, Decide, Shape</text>
+</svg>

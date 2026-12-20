@@ -1,6 +1,6 @@
 ---
 name: start
-description: Run development work as a devflow flow. Picks the flow (small change, feature, bug or big job), runs each step's skill, stops once to show the plan, then builds, proves and ships. With nothing, picks up unfinished work.
+description: Run development work as a devflow flow. Picks the flow (feature or bug), runs each step's skill, stops once to show the plan, then builds, proves and ships. With nothing, picks up unfinished work.
 argument-hint: "[what you want done, or nothing to keep going]"
 disable-model-invocation: true
 ---
@@ -24,14 +24,14 @@ Read the task, and the code it touches if you need to.
 
 | Flow | When |
 |---|---|
-| **Small** | Clear what to do, one or two files, nothing for the user to decide. |
-| **Feature** | New or changed behaviour that fits one session. |
+| **Feature** | New or changed behaviour, from one session's work to a migration or a new project. The plan decides whether it needs tickets. |
 | **Bug** | Something is broken, throws, fails or got slower. |
-| **Big** | More than one session can hold: a migration, a new project, a change in many parts. |
+
+**A small change needs no flow.** When it is clear what to do, in one or two files, with nothing for the user to decide, say so in one line and work it by the baseline's own six steps. Save nothing. If it grows past that, start a Feature.
 
 Say the flow and why in one line and continue. Ask only when two fit equally well.
 
-For every flow but Small, save it: `devflow flow new <flow> <short title>`. It prints the flow's id and folder. The plan, the decision list and any ticket files live in that folder.
+Save the flow: `devflow flow new <flow> <short title>`. It prints the flow's id and folder. The plan, the decision list and any ticket files live in that folder.
 
 Run `devflow settings` once. What the user says in this conversation overrides a setting for this run.
 

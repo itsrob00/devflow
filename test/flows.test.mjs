@@ -15,7 +15,7 @@ const ticket = (n, { blocked = 'none', status = 'open' } = {}) => `# ${n}: ticke
 test('a saved flow lists with its step and ready tickets, and show reads only that flow', () => {
   const root = tmp()
   assert.equal(run(root, 'flows'), 'none\n')
-  assert.match(run(root, 'flow', 'new', 'big', 'CSV export on reports'), /^csv-export-on-reports\t\.devflow\/flows\/csv-export-on-reports\n$/)
+  assert.match(run(root, 'flow', 'new', 'feature', 'CSV export on reports'), /^csv-export-on-reports\t\.devflow\/flows\/csv-export-on-reports\n$/)
   assert.equal(fs.readFileSync(path.join(root, '.devflow', '.gitignore'), 'utf8'), '*\n')
   run(root, 'flow', 'new', 'bug', 'Cart total ignores quantity')
   const dir = path.join(root, '.devflow', 'flows', 'csv-export-on-reports')
@@ -29,7 +29,7 @@ test('a saved flow lists with its step and ready tickets, and show reads only th
 
   const ready = 'ready tickets: 02-b.md, 04-d.md in .devflow/flows/csv-export-on-reports/tickets (3 of 4 open)'
   const list = run(root, 'flows')
-  assert.ok(list.includes(`1. csv-export-on-reports · Big · step 5. Build · ${new Date().toISOString().slice(0, 10)} · CSV export on reports\n   ${ready}\n`), list)
+  assert.ok(list.includes(`1. csv-export-on-reports · Feature · step 5. Build · ${new Date().toISOString().slice(0, 10)} · CSV export on reports\n   ${ready}\n`), list)
   assert.match(list, /^2\. cart-total-ignores-quantity · Bug · step 1\. Diagnose /m)
 
   const show = run(root, 'flow', 'show', 'csv-export-on-reports')
@@ -45,9 +45,28 @@ test('a saved flow lists with its step and ready tickets, and show reads only th
   assert.doesNotMatch(run(root, 'flows'), /cart/)
 })
 
+test("a ticket's worktree under .devflow/worktrees uses the project's saved flows, and any other worktree keeps its own", () => {
+  const root = tmp()
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: root, stdio: 'ignore' })
+  git('init')
+  git('commit', '--allow-empty', '-m', 'first')
+  run(root, 'flow', 'new', 'feature', 'Job')
+  const ticketTree = path.join(root, '.devflow', 'worktrees', '01')
+  const otherTree = path.join(root, 'elsewhere')
+  git('worktree', 'add', '--detach', ticketTree)
+  git('worktree', 'add', '--detach', otherTree)
+  fs.mkdirSync(path.join(ticketTree, 'src'))
+
+  assert.match(run(ticketTree, 'flows'), /^1\. job · Feature/)
+  run(path.join(ticketTree, 'src'), 'flow', 'set', 'job', 'step=5. Build')
+  assert.match(run(root, 'flow', 'show', 'job'), /^step: 5\. Build$/m)
+  assert.equal(fs.existsSync(path.join(ticketTree, '.devflow')), false)
+  assert.equal(run(otherTree, 'flows'), 'none\n')
+})
+
 test('tickets that all wait on each other, are all done, or live on the tracker each get their own line', () => {
   const root = tmp()
-  run(root, 'flow', 'new', 'big', 'Stuck')
+  run(root, 'flow', 'new', 'feature', 'Stuck')
   const dir = path.join(root, '.devflow', 'flows', 'stuck', 'tickets')
   write(path.join(dir, '01-a.md'), ticket('01', { blocked: '#2' }))
   write(path.join(dir, '02-b.md'), ticket('02', { blocked: '1' }))
@@ -56,20 +75,36 @@ test('tickets that all wait on each other, are all done, or live on the tracker 
   write(path.join(dir, '02-b.md'), ticket('02', { blocked: '1', status: 'done' }))
   assert.match(run(root, 'flow', 'show', 'stuck'), /^tickets: all 2 in \.devflow\/flows\/stuck\/tickets are done$/m)
 
-  run(root, 'flow', 'new', 'big', 'Tracked')
+  run(root, 'flow', 'new', 'feature', 'Tracked')
   run(root, 'flow', 'set', 'tracked', 'tickets=#41')
   assert.match(run(root, 'flow', 'show', 'tracked'), /^tickets: #41 on the issue tracker; its open tickets with no open blocker are ready$/m)
 
-  run(root, 'flow', 'new', 'big', 'Elsewhere')
+  run(root, 'flow', 'new', 'feature', 'Elsewhere')
   write(path.join(root, 'work', '10-x.md'), ticket('10'))
   write(path.join(root, 'work', '2-y.md'), ticket('2', { blocked: '10' }))
   run(root, 'flow', 'set', 'elsewhere', 'tickets=work')
   assert.match(run(root, 'flow', 'show', 'elsewhere'), /^ready tickets: 10-x\.md in work \(2 of 2 open\)$/m)
 })
 
+test('a flow saved as big or small by an older devflow continues as a feature at its step', () => {
+  const root = tmp()
+  const file = path.join(root, '.devflow', 'flows', 'pms', 'state.json')
+  write(file, '{"id":"pms","title":"PMS","flow":"big","step":"6. Review","branch":"pms-build","status":"active"}')
+  write(path.join(path.dirname(file), 'tickets', '10-live.md'), ticket('10'))
+  assert.match(run(root, 'flows'), /^1\. pms · Feature · step 6\. Review/)
+  assert.match(run(root, 'flow', 'show', 'pms'), /^flow: Feature\nstep: 6\. Review\nbranch: pms-build\nready tickets: 10-live\.md/m)
+  run(root, 'flow', 'set', 'pms', 'step=7. Check')
+  const saved = JSON.parse(fs.readFileSync(file, 'utf8'))
+  assert.deepEqual([saved.flow, saved.step, saved.branch], ['feature', '7. Check', 'pms-build'])
+  write(path.join(root, '.devflow', 'flows', 'tab', 'state.json'), '{"flow":"small","step":"2. Check","status":"active"}')
+  assert.match(run(root, 'flows'), /^\d\. tab · Feature · step 2\. Check/m)
+  assert.doesNotMatch(run(root, 'flows'), /unreadable/)
+  assert.throws(() => run(root, 'flow', 'new', 'huge', 'Rename tab'), /usage: devflow flow new <feature\|bug>/)
+})
+
 test('flows survives broken state, keeps ids to their folders, and refuses paths outside .devflow/flows', () => {
   const root = tmp()
-  run(root, 'flow', 'new', 'small', 'Rename tab')
+  run(root, 'flow', 'new', 'feature', 'Rename tab')
   const dir = path.join(root, '.devflow', 'flows')
   fs.cpSync(path.join(dir, 'rename-tab'), path.join(dir, 'copy'), { recursive: true })
   write(path.join(dir, 'bad', 'state.json'), '{bad')
@@ -78,17 +113,17 @@ test('flows survives broken state, keeps ids to their folders, and refuses paths
   write(path.join(root, 'outside', 'state.json'), '{"flow":"bug"}')
 
   const out = run(root, 'flows')
-  assert.match(out, /^\d\. copy · Small/m)
+  assert.match(out, /^\d\. copy · Feature/m)
   assert.match(out, /^\d\. old · Bug · step 1\. Diagnose · \d{4}-\d\d-\d\d · old$/m)
   assert.match(out, /unreadable: bad: .*isn't valid JSON/)
   assert.match(out, /unreadable: odd: .*doesn't name a flow/)
 
-  run(root, 'flow', 'set', 'copy', 'step=2', 'flow=feature', 'next=a=b')
+  run(root, 'flow', 'set', 'copy', 'step=2', 'flow=bug', 'next=a=b')
   const copy = JSON.parse(fs.readFileSync(path.join(dir, 'copy', 'state.json'), 'utf8'))
   assert.equal(copy.step, '2')
-  assert.equal(copy.flow, 'feature')
+  assert.equal(copy.flow, 'bug')
   assert.equal(copy.next, 'a=b')
-  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'rename-tab', 'state.json'), 'utf8')).step, '1. Change')
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'rename-tab', 'state.json'), 'utf8')).step, '1. Understand')
 
   assert.throws(() => run(root, 'flow', 'show', '../../outside'), /no saved flow/)
   assert.throws(() => run(root, 'flow', 'set', 'copy', 'flow=huge'), /flow must be one of/)
@@ -101,7 +136,7 @@ test('the session-start reminder names unfinished flows, and stays quiet without
   const root = tmp()
   assert.equal(run(root, 'reminder'), '')
   run(root, 'flow', 'new', 'bug', 'Cart total')
-  run(root, 'flow', 'new', 'small', 'Rename tab')
+  run(root, 'flow', 'new', 'feature', 'Rename tab')
   run(root, 'flow', 'done', 'rename-tab')
   const out = JSON.parse(run(root, 'reminder'))
   assert.equal(out.systemMessage, "devflow: 1 unfinished flow here (Cart total). Run devflow's continue skill to pick one up (/devflow:continue in Claude Code).")
