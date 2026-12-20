@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Build
 
-The plan and its sketch are the contract. Test as [testing.md](testing.md) says. Record every decision you take, and every deviation from the plan, in the decision list.
+The plan and its sketch are the contract. Test as [testing.md](testing.md) says. Record every decision you take, and every deviation from the plan, in the decision list. Build only what the acceptance criteria need. An idea found while building goes in the decision list as a suggestion for the final report, not into the code.
 
 The code you write is what the next agent copies. Follow the way the plan or the code's notes name, not the nearest example. Add no use of a deprecated API and no workaround: when the right way is missing, record it as a decision.
 

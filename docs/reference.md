@@ -85,7 +85,7 @@ devflow saves every flow in the project under `.devflow/flows/` (git-ignored): i
 - **Plan and decisions**: `plan.md` and `decisions.md` in the flow's folder.
 - **A big job's plan and tickets**: GitHub or GitLab issues when the git remote points there, with the plan as the parent issue. Otherwise files in the flow's folder.
 - **Terms and lasting decisions**: `GLOSSARY.md` and `docs/adr/` in the repo, written when a term or a decision is settled.
-- **The verification skill**: a `verify-*` skill in the project, built the first time a change has to be proven in the running app. The plan says when it will build one.
+- **The verification skill**: a `verify-*` skill in the project that says how to launch and drive the app. The plan offers to build one under Not doing, for a change with a screen. Without one, prove drives the change once and writes nothing to the repo.
 
 ## Coming from 1.2
 
@@ -97,3 +97,4 @@ devflow saves every flow in the project under `.devflow/flows/` (git-ignored): i
 - From 1.3.3 there are two flows, Feature and Bug. Saved Small and Big flows continue as Feature, at the same step.
 - From 1.3.4 Feature has seven steps and Bug five. A flow saved with an older step number continues at the step with the same name or skill.
 - From 1.3.5 the baseline setting is called `baseline`. A value saved as `mode` still applies.
+- From 1.3.6 a plan lists what it leaves out under Not doing, and prove builds a verification skill only when you pull it in from there.

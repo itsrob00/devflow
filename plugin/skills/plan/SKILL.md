@@ -9,12 +9,14 @@ disable-model-invocation: true
 
 A plan the user can approve in one read, from the task, the code and the decisions already made. Don't interview. Write it to `plan.md` in the flow's folder:
 
-1. **Done means.** One or two checks you can run or observe that show the work is finished. For a migration or a sweep, capture the starting state now.
-2. **What changes.** First in the user's terms: what someone can do or see afterwards. Then the modules, interfaces and design sketch, in the glossary's terms. No file paths or code, except a prototype snippet that states a decision better than prose. Then acceptance criteria, each a checkable behaviour.
-3. **Test seams.** The public interface each test goes through. Prefer existing seams, as few as possible.
-4. **Decisions.** What the user answered, what was settled for them, what is out of scope, what is decided later.
-5. **Verification.** If the change has a running surface and the repo has no skill that drives the app, building one is the first piece of work.
-6. **Size.** Fits one session: built directly. More than one context's worth: a big job, cut into tickets.
+1. **Asked for.** The request in the user's words, quoted or closely paraphrased. This is the scope.
+2. **Done means.** One or two checks you can run or observe that show the work is finished. For a migration or a sweep, capture the starting state now.
+2. **What changes.** First in the user's terms: what someone can do or see afterwards. Then the modules, interfaces and design sketch, in the glossary's terms. No file paths or code, except a prototype snippet that states a decision better than prose. Then acceptance criteria, each a checkable behaviour that traces to the request or to a decision the user made.
+4. **Not doing.** One line each for what you considered and left out: extra features, options, settings, edge cases nobody asked about, refactors. The user can pull one in at the stop. When in doubt, it goes here.
+5. **Test seams.** The public interface each test goes through. Prefer existing seams, as few as possible.
+6. **Decisions.** What the user answered, what was settled for them, what is out of scope, what is decided later.
+7. **Verification.** How the change will be driven: the endpoint, command, job or screen it touches. For a change with a screen, when the repo has no `verify-*` skill, put building one under **Not doing**. Pulled in, it is the first piece of work.
+8. **Size.** Fits one session: built directly. More than one context's worth: a big job, cut into tickets.
 
 ## Tickets, for a big job
 
@@ -27,6 +29,6 @@ Each ticket holds what it makes work for the user, its acceptance criteria and i
 
 ## Stop
 
-Show one screen: done means, what changes, the decisions, and any tickets with blockers and marks. Wait for the user's go. A reply that changes the plan updates it and counts as the go, unless it opens a new decision that is theirs. After the go, nothing waits on the user except a decision that is theirs or an action that cannot be undone.
+Show one screen: asked for, done means, what changes, not doing, the decisions, and any tickets with blockers and marks. Wait for the user's go. A reply that changes the plan updates it and counts as the go, unless it opens a new decision that is theirs. After the go, nothing waits on the user except a decision that is theirs or an action that cannot be undone.
 
 **Done when** the plan is saved, every ticket is published with its blockers, and the user has given the go.
