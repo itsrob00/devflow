@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Write what will be built and how it will be proven, cut a big job into tickets, then show it as one intent and wait once for the user's go. Runs after the open decisions are settled.
+description: Write what will be built and how it will be proven, cut a big job into tickets, then show it as one intent and wait once for the user's approval. Runs after the open decisions are settled.
 argument-hint: "[the work to plan]"
 disable-model-invocation: true
 ---
@@ -36,6 +36,6 @@ Show the plan as one intent, in short bullets that stand alone:
 - **Decisions:** `Confirmed:` for what the user answered or the code settles, `Proposed:` for what you settled for them, and one `Not doing:` line.
 - **Verification:** the test seams and how the change will be driven, and what the user can try.
 
-End with "Reply go to build it.", run devflow's intent command and end the turn. A reply that changes the plan updates `plan.md` and gets a revised intent. Only `go` approves it.
+End with "Reply Build to build it.", run devflow's intent command and end the turn. A reply that changes the plan updates `plan.md` and gets a revised intent. Any reply that approves it, in any words, does.
 
-**Done when** the plan is saved, every ticket is published with its blockers, and the user has replied go to the latest intent.
+**Done when** the plan is saved, every ticket is published with its blockers, and the user has approved the latest intent.

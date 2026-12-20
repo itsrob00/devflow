@@ -213,10 +213,10 @@ export function newFlowId (root, title) {
 }
 
 // The stop before changes. A conversation's gate is "intent" once the agent has shown an intent and run devflow intent,
-// and "approved" once the user's next message is the approval phrase. Only the hooks write it, and only agents whose
-// hooks see the user's message (gate: true) hold it. It lives in the temp folder, so the repo never shows it.
-export const APPROVAL = 'go'
-const GATE_STATES = ['intent', 'approved']
+// "replied" once the user has answered it, and "approved" once the agent, reading that answer as approval in whatever
+// words, runs devflow approve. Only the hooks write it, and only agents whose hooks see the user's message (gate: true)
+// hold it. It lives in the temp folder, so the repo never shows it.
+const GATE_STATES = ['intent', 'replied', 'approved']
 
 export function gateHeld (agent, settings) {
   return Boolean(agentFor(agent).gate && settings.stop_before_changes)
@@ -238,12 +238,6 @@ export function writeGate (root, sessionId, state) {
   if (!file) return
   if (state) fs.writeFileSync(file, state + '\n')
   else fs.rmSync(file, { force: true })
-}
-
-// The whole message is the phrase, in any case, with ordinary punctuation around it.
-export function isApproval (prompt) {
-  if (typeof prompt !== 'string') return false
-  return prompt.trim().toLowerCase().replace(/^[\s"'`*_]+|[\s.!"'`*_]+$/g, '') === APPROVAL
 }
 
 // A flow approved at its stop stays approved in later conversations, until a new intent for it is shown.

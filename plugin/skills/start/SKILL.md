@@ -1,6 +1,6 @@
 ---
 name: start
-description: Run development work as a devflow flow. Picks the flow (feature or bug), runs each step's skill, stops once to show the intent, then builds, proves and ships on the user's go. With nothing, picks up unfinished work.
+description: Run development work as a devflow flow. Picks the flow (feature or bug), runs each step's skill, stops once to show the intent, then builds, proves and ships on the user's approval. With nothing, picks up unfinished work.
 argument-hint: "[what you want done, or nothing to keep going]"
 disable-model-invocation: true
 ---
@@ -35,7 +35,7 @@ Pick the flow yourself; ask only when both fit equally. Then:
 Read `${CLAUDE_PLUGIN_ROOT}/skills/start/flows/<flow>.md` and work its steps in order.
 
 - **The skill `x`** is `${CLAUDE_PLUGIN_ROOT}/skills/x/SKILL.md`. Read it at its step, once per conversation, and follow it to its "Done when" line. A step that looks obvious still runs its skill. A skipped one is reported with the reason.
-- **One stop.** The flow's stop shows the intent in the baseline's shape, runs `devflow intent` and ends the turn. Only a reply of `go` approves it; any other reply gets a revised intent. The go covers everything after it: branch, commits, review, proof, pushing the branch and opening the pull request. After it, nothing waits except a decision that is the user's or an action that cannot be undone.
+- **One stop.** The flow's stop shows the intent in the baseline's shape, runs `devflow intent` and ends the turn. Any reply that approves it, in any words, approves it; a reply that changes anything gets a revised intent. The approval covers everything after it: branch, commits, review, proof, pushing the branch and opening the pull request. After it, nothing waits except a decision that is the user's or an action that cannot be undone.
 - **Save as you go.** After each step, `devflow flow set <id> step="<n>. <name>"` with the step to continue from. Add `next="..."` when a later session needs one more line, and `branch=`, `tickets=` and `pr=` as the flow gets them.
 - **Keep a visible list** of the steps (Claude Code's `TodoWrite`, or a checklist in the conversation) and tick each as it finishes.
 - **Stay quiet.** Between the stop and the report, print nothing but blockers. The list shows progress. Detail goes in the plan, the decision list and the report.
@@ -45,7 +45,7 @@ One flow at a time. Unrelated work mid-flow: say the flow is saved, then start t
 
 ## Git
 
-Before the go, the hook refuses file edits and git writes in the project, except in `.devflow/` and prototypes. After it, a plain push of the flow's branch goes through. With the git guard on, a force push, a push to the default branch, `reset --hard`, `clean -f`, `branch -D` and commands that discard the working tree stay blocked while a flow runs. Run a push on its own, never chained after a commit. When a blocked command is needed, give the user the exact command and carry on with what doesn't depend on it. Never look for another way to do the same thing.
+Before the approval, the hook refuses file edits and git writes in the project, except in `.devflow/` and prototypes. After it, a plain push of the flow's branch goes through. With the git guard on, a force push, a push to the default branch, `reset --hard`, `clean -f`, `branch -D` and commands that discard the working tree stay blocked while a flow runs. Run a push on its own, never chained after a commit. When a blocked command is needed, give the user the exact command and carry on with what doesn't depend on it. Never look for another way to do the same thing.
 
 ## Finish
 

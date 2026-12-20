@@ -1,6 +1,6 @@
 ---
 name: build
-description: Build approved work test-first. Builds a plan directly in the session, or works a big job's tickets through fresh subagents on one branch. Runs after the user's go.
+description: Build approved work test-first. Builds a plan directly in the session, or works a big job's tickets through fresh subagents on one branch. Runs after the user approves.
 argument-hint: "[plan, spec or ticket]"
 disable-model-invocation: true
 ---

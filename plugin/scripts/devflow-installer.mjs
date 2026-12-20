@@ -94,7 +94,7 @@ function hookEntries (adapter, ctx) {
     const to = adapter.hooks.events[event]
     if (!to) continue
     for (const g of groups) {
-      // A tool hook goes only to an agent that has that tool. The file-edit hook needs the user's message too, to see the go.
+      // A tool hook goes only to an agent that has that tool. The file-edit hook needs the user's message too, to see the Build reply.
       if (event === 'PreToolUse' && !adapter.hooks.tools[g.matcher]) continue
       out.push({ event, to, matcher: g.matcher, tool: adapter.hooks.tools[g.matcher], hooks: g.hooks.map(h => ({ ...h, command: hookCommand(ctx, h.command) })) })
     }

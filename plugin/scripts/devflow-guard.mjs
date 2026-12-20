@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // PreToolUse hook on shell commands and file edits. It does three things:
 // - links the conversation to the flow a devflow flow command works on, and marks the gate when devflow intent runs
-// - holds the stop: before the user's go, file edits and git writes in the project are refused (stop_before_changes)
+// - holds the stop: before the user approves an intent, file edits and git writes in the project are refused (stop_before_changes)
 // - blocks the git commands in BLOCKED, so you run them yourself, but only in a conversation on an unfinished flow.
-//   After the go, a plain push of a branch that isn't the default one goes through.
+//   After the approval, a plain push of a branch that isn't the default one goes through.
 // Flags are checked wherever they appear, and compound commands, `bash -c`, `$(...)` and here-docs piece by piece.
 // Turn blocking off with the git_guard setting, or DEVFLOW_GUARD=off in the environment.
 import fs from 'node:fs'
@@ -19,7 +19,8 @@ function deny (reason) {
   refuse(`devflow git guard: ${reason}. Don't work around it; give the user the exact command to run.`)
 }
 
-const NOT_YET = "devflow: the user hasn't said go yet, so nothing in the project changes. Show the intent, run devflow intent, end your turn and wait for go. Don't work around this."
+const NOT_YET = "devflow: the user hasn't approved an intent yet, so nothing in the project changes. Show the intent, run devflow intent, end your turn and wait for their answer. Don't work around this."
+const TOO_SOON = "devflow: the user hasn't answered an intent since you showed it, so there is nothing to approve. End your turn and wait for their answer. Don't work around this."
 
 function refuse (text) {
   process.stdout.write(JSON.stringify(host.deny(text)))
@@ -189,7 +190,7 @@ export const BLOCKED = [
   }
 ]
 
-// Git commands that change the repo's history or index. Before the go they are refused like a file edit.
+// Git commands that change the repo's history or index. Before the approval they are refused like a file edit.
 const WRITES = new Set(['add', 'commit', 'merge', 'rebase', 'cherry-pick', 'revert', 'am', 'apply', 'stash', 'tag'])
 
 export function gitWrites (command) {
@@ -246,7 +247,7 @@ export function check (command, depth = 0, ctx = {}) {
   return null
 }
 
-// ---------- pushing after the go ----------
+// ---------- pushing after the approval ----------
 
 const FORCE = ['--force', '--force-with-lease', '--force-if-includes', '--delete', '--mirror', '--all', '--prune', '--tags']
 
@@ -254,7 +255,7 @@ function git (cwd, ...args) {
   try { return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 3000 }).trim() } catch { return '' }
 }
 
-// A push is fine after the go when it forces nothing, deletes nothing and lands on a branch that isn't the default.
+// A push is fine after the approval when it forces nothing, deletes nothing and lands on a branch that isn't the default.
 // The default is what the remote's HEAD names, and main and master always count.
 export function pushRule (cwd, { current = () => git(cwd, 'symbolic-ref', '--short', 'HEAD'), remoteHead = remote => git(cwd, 'symbolic-ref', '--short', `refs/remotes/${remote}/HEAD`) } = {}) {
   return (opts, paths) => {
@@ -272,7 +273,7 @@ export function pushRule (cwd, { current = () => git(cwd, 'symbolic-ref', '--sho
   }
 }
 
-// ---------- file edits before the go ----------
+// ---------- file edits before the approval ----------
 
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'apply_patch'])
 
@@ -287,7 +288,7 @@ export function editedPaths (input) {
   return [...named, ...inPatch, ...moved]
 }
 
-// Before the go an edit may touch devflow's own folder, a prototype (a name with "prototype" in it) and anything
+// Before the approval an edit may touch devflow's own folder, a prototype (a name with "prototype" in it) and anything
 // outside the project. Everything else waits.
 export function editAllowed (root, cwd, file) {
   const abs = path.resolve(cwd || root, file)
@@ -300,10 +301,12 @@ export function editAllowed (root, cwd, file) {
 // A word that runs devflow's CLI. Split on both slashes, so a Windows path matches on any platform.
 const isDevflow = w => /^devflow(\.mjs)?$/.test(w.split(/[\\/]/).pop())
 
-// The command marks a shown intent: devflow intent.
-export function marksIntent (command) {
-  return parse(command).segments.some(({ words }) => words.some((w, k) => isDevflow(w) && words[k + 1] === 'intent'))
+// The command runs devflow with this subcommand, such as devflow intent or devflow approve.
+export function runsDevflow (command, sub) {
+  return parse(command).segments.some(({ words }) => words.some((w, k) => isDevflow(w) && words[k + 1] === sub))
 }
+
+export const marksIntent = command => runsDevflow(command, 'intent')
 
 // ---------- main ----------
 
@@ -359,6 +362,13 @@ function main () {
     try {
       writeGate(root, session, 'intent')
       setFlowApproved(root, linkedFlow(root, session), false)
+    } catch {}
+  }
+  if (held && runsDevflow(command, 'approve')) {
+    if (readGate(root, session) !== 'replied') refuse(TOO_SOON)
+    try {
+      writeGate(root, session, 'approved')
+      setFlowApproved(root, linkedFlow(root, session), true)
     } catch {}
   }
   const ok = held && approved()
