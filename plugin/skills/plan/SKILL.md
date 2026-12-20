@@ -7,56 +7,26 @@ disable-model-invocation: true
 
 # Plan
 
-Turn what is already known into a plan the user can approve in one read. Don't interview. Everything here comes from the task, the code and the decisions already made.
+A plan the user can approve in one read, from the task, the code and the decisions already made. Don't interview. Write it to `plan.md` in the flow's folder:
 
-Write the plan to `plan.md` in the flow's folder, in this order.
+1. **Done means.** One or two checks you can run or observe that show the work is finished. For a migration or a sweep, capture the starting state now.
+2. **What changes.** First in the user's terms: what someone can do or see afterwards. Then the modules, interfaces and design sketch, in the glossary's terms. No file paths or code, except a prototype snippet that states a decision better than prose. Then acceptance criteria, each a checkable behaviour.
+3. **Test seams.** The public interface each test goes through. Prefer existing seams, as few as possible.
+4. **Decisions.** What the user answered, what was settled for them, what is out of scope, what is decided later.
+5. **Verification.** If the change has a running surface and the repo has no skill that drives the app, building one is the first piece of work.
+6. **Size.** Fits one session: built directly. More than one context's worth: a big job, cut into tickets.
 
-## 1. Done means
+## Tickets, for a big job
 
-One or two checks that will show the work is finished, each something you can run or observe. For a migration or a sweep, capture the starting state now, so the check reads as old against new.
+- **Vertical slices,** each a narrow, complete path through every layer it needs, verifiable alone, sized for one fresh subagent.
+- **Blockers listed** on every ticket. Prefactors come first.
+- **Wide mechanical changes** (a codebase-wide rename) go as expand, migrate in batches, contract, so every ticket lands green.
+- **Simple or complex.** Simple is mechanical and fully specified. Complex needs judgement, touches concurrency, or crosses several modules.
 
-## 2. What changes
+Each ticket holds what it makes work for the user, its acceptance criteria and its blockers. No file paths. Publish as [tracker.md](tracker.md) says.
 
-Say it first in the user's terms: what someone will be able to do or see afterwards. Then the modules and interfaces involved, and the design sketch if there is one. Use the glossary's terms. No file paths and no code, except a snippet from a prototype that states a decision better than prose can.
+## Stop
 
-Add a short list of acceptance criteria, each a behaviour that can be checked.
+Show one screen: done means, what changes, the decisions, and any tickets with blockers and marks. Wait for the user's go. A reply that changes the plan updates it and counts as the go, unless it opens a new decision that is theirs. After the go, nothing waits on the user except a decision that is theirs or an action that cannot be undone.
 
-## 3. Test seams
-
-Name where the behaviour will be tested: the public interface each test goes through. Prefer a seam that already exists, and as few as possible.
-
-## 4. Decisions
-
-List what the user answered, what was settled for them, what is out of scope, and what is left to decide later.
-
-## 5. Size
-
-- **Fits one session:** the plan is complete. It is built directly.
-- **Needs more than one context's worth of work:** it is a big job. Say so, and cut it into tickets.
-
-### Tickets, for a big job
-
-- **Vertical slices.** Each ticket cuts a narrow, complete path through every layer it needs, and can be verified by itself.
-- **One context each.** A ticket is sized for one fresh subagent.
-- **Blocking edges.** Each ticket lists the tickets that must finish before it can start. A ticket with none can start at once.
-- **Prefactor first.** Changes that make the work easier come before the work.
-- **Wide mechanical changes** (a rename across the codebase, a retyped shared symbol) go as expand, migrate in batches, then contract, so every ticket lands green.
-- **Simple or complex.** Mark each ticket. Simple tickets are mechanical and fully specified. Complex ones need design judgement, touch concurrency, or cross several modules.
-
-Each ticket holds what it makes work from the user's point of view, its acceptance criteria and its blockers. No file paths.
-
-Publish the plan and the tickets as [tracker.md](tracker.md) says.
-
-## 6. The verification skill
-
-If the repo has no skill that drives the running app to prove a change, say so in the plan and include building one as the first piece of work. The user's go then covers it.
-
-## 7. Stop
-
-Show the plan and wait for the user's go. This is the one stop in the flow.
-
-- Keep what you show to one screen: done means, what changes, the decisions, and for a big job the ticket list with blockers and each ticket's simple or complex mark.
-- A reply that changes the plan updates it and counts as the go, unless the change opens a new decision that is the user's.
-- After the go, nothing else waits on the user except a decision that is theirs or an action that cannot be undone.
-
-**Done when** the plan is saved, every ticket of a big job is published with its blockers, and the user has given the go.
+**Done when** the plan is saved, every ticket is published with its blockers, and the user has given the go.

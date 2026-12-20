@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Ship
 
-Write a body a reviewer can take in at a glance. Skip preambles, keep the prose brief, and use the glossary's terms. If the repo has a pull request template, keep its headings and fit these sections into them.
+A body a reviewer takes in at a glance: no preamble, brief prose, the glossary's terms. If the repo has a pull request template, fit these sections under its headings.
 
 ```markdown
 ## Summary
@@ -31,26 +31,11 @@ Write a body a reviewer can take in at a glance. Skip preambles, keep the prose 
 **Blast radius:** <one word, then what could be affected>
 ```
 
-## Summary
+- **Summary.** The smallest view that makes the point, from [visuals.md](visuals.md).
+- **Evidence.** Paste real output already gathered: a screenshot for a visible change, else the test that failed and now passes, or command output. Drop a line with nothing behind it rather than describe a check you didn't run. A screenshot on disk must be uploaded: link it if hosted, else give the user its path to drag in.
+- **Decisions taken for you.** The agent's decisions from the decision list, each with its reason, so the user can overrule them. Drop the section when there are none.
+- **Merge danger.** A one-way door is destructive or hard to reverse, such as a data migration or a public interface. The blast radius names what beyond the diff could be affected.
 
-Pick the smallest view that makes the point, from [visuals.md](visuals.md). Usually one is enough.
-
-## Evidence
-
-Show before and after. A screenshot is best for a visible change. Otherwise show a run: the exact test that failed and now passes, or the command output. Add the safety fact from the check and what the running app showed. Use the evidence already gathered, pasting the real output. Don't describe a check you didn't run, and drop a line that has nothing behind it rather than fill it.
-
-A screenshot saved on disk isn't in the body until it is uploaded. Link it if it is hosted, otherwise give the user its path to drag into the pull request.
-
-## Decisions taken for you
-
-List the decisions from the decision list that the agent made, each with its reason, so the user can overrule any of them in review. Leave out the ones the user answered. Drop the section when there are none.
-
-## Merge danger
-
-A two-way door can be walked back cheaply. A one-way door involves something destructive or hard to reverse, such as a data migration or a public interface. For blast radius, name what could be affected beyond the diff, and state the fact the change is safe because of, or that it is unproven.
-
-## Open it
-
-A commit message says what changed and, for a bug, the confirmed cause. Push the branch, or when pushing is blocked give the user the exact command, then open the pull request with the body from a file.
+The commit message says what changed and, for a bug, the confirmed cause. Push the branch, or when pushing is blocked give the user the exact command. Open the pull request with the body from a file.
 
 **Done when** the pull request is open with all four sections filled from real evidence, or the user has the push command and the body file.
