@@ -1,0 +1,9 @@
+# One stop, held by a hook
+
+Up to 1.3.6 a plain request had no stop, the Bug flow stopped only for a fix bigger than two files, and the Feature flow stopped at a plan whose shape was up to the agent. Nothing but written rules kept the agent from editing before the go, and the git guard made the user push every flow by hand.
+
+From 1.3.7, taken from the workflow in Rob's warring-kingdoms project, every change stops once. The agent shows an intent with four fixed headings (Outcome, Changes, Decisions, Verification), runs `devflow intent` and ends its turn. Only a reply of `go` approves it. Any other reply closes it, so a correction gets a revised intent. The go covers the rest of the work, including pushing the flow's branch and opening the pull request; merging stays with the user. Between the intent and the report the agent prints nothing but blockers, and the report has four fixed headings.
+
+The stop is held by the hooks devflow already had, so there are still three. The guard also runs before file edits: until the go it refuses edits in the project, except in `.devflow/` and files named as prototypes, and refuses git writes. It marks the intent when it sees `devflow intent`. The per-message hook approves on `go` when an intent is waiting. The state is kept per conversation in the temp folder, and on the flow, so an approved flow stays approved in a later session until a new intent is shown for it. Only the hooks write it; `devflow flow set` can't.
+
+The cost: a one-line change now takes two turns. Cursor's and OpenCode's hooks can't see the user's message, so there the stop is a written rule only. Codex's rules file blocks `git push` in every session, so on Codex the go doesn't cover pushing. Shell commands that write files without git, such as `sed -i`, aren't caught; the written rule covers them.

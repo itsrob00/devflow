@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Write what will be built and how it will be proven, cut a big job into tickets, then show the plan and wait once for the user's go. Runs after the open decisions are settled.
+description: Write what will be built and how it will be proven, cut a big job into tickets, then show it as one intent and wait once for the user's go. Runs after the open decisions are settled.
 argument-hint: "[the work to plan]"
 disable-model-invocation: true
 ---
@@ -11,7 +11,7 @@ A plan the user can approve in one read, from the task, the code and the decisio
 
 1. **Asked for.** The request in the user's words, quoted or closely paraphrased. This is the scope.
 2. **Done means.** One or two checks you can run or observe that show the work is finished. For a migration or a sweep, capture the starting state now.
-2. **What changes.** First in the user's terms: what someone can do or see afterwards. Then the modules, interfaces and design sketch, in the glossary's terms. No file paths or code, except a prototype snippet that states a decision better than prose. Then acceptance criteria, each a checkable behaviour that traces to the request or to a decision the user made.
+3. **What changes.** First in the user's terms: what someone can do or see afterwards. Then the modules, interfaces and design sketch, in the glossary's terms. No file paths or code, except a prototype snippet that states a decision better than prose. Then acceptance criteria, each a checkable behaviour that traces to the request or to a decision the user made.
 4. **Not doing.** One line each for what you considered and left out: extra features, options, settings, edge cases nobody asked about, refactors. The user can pull one in at the stop. When in doubt, it goes here.
 5. **Test seams.** The public interface each test goes through. Prefer existing seams, as few as possible.
 6. **Decisions.** What the user answered, what was settled for them, what is out of scope, what is decided later.
@@ -29,6 +29,13 @@ Each ticket holds what it makes work for the user, its acceptance criteria and i
 
 ## Stop
 
-Show one screen: asked for, done means, what changes, not doing, the decisions, and any tickets with blockers and marks. Wait for the user's go. A reply that changes the plan updates it and counts as the go, unless it opens a new decision that is theirs. After the go, nothing waits on the user except a decision that is theirs or an action that cannot be undone.
+Show the plan as one intent, in short bullets that stand alone:
 
-**Done when** the plan is saved, every ticket is published with its blockers, and the user has given the go.
+- **Outcome:** what the user can do or see afterwards, and the done-means checks.
+- **Changes:** the modules and interfaces, and for a big job each ticket with its blockers and its simple or complex mark.
+- **Decisions:** `Confirmed:` for what the user answered or the code settles, `Proposed:` for what you settled for them, and one `Not doing:` line.
+- **Verification:** the test seams and how the change will be driven, and what the user can try.
+
+End with "Reply go to build it.", run devflow's intent command and end the turn. A reply that changes the plan updates `plan.md` and gets a revised intent. Only `go` approves it.
+
+**Done when** the plan is saved, every ticket is published with its blockers, and the user has replied go to the latest intent.

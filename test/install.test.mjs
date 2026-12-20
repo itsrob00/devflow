@@ -85,7 +85,7 @@ test('uninstall puts the home folder back as it was, keeping what devflow did no
 
   assert.equal(s.run('install', '--agent', 'codex').status, 0)
   assert.match(fs.readFileSync(path.join(s.home, '.codex', 'AGENTS.md'), 'utf8'), /^# My rules\n\nBe brief\.\n/)
-  assert.equal(readJson(path.join(s.home, '.codex', 'hooks.json')).hooks.PreToolUse.length, 2)
+  assert.equal(readJson(path.join(s.home, '.codex', 'hooks.json')).hooks.PreToolUse.length, 3)
 
   const r = s.run('uninstall', '--agent', 'codex')
   assert.equal(r.status, 0, r.stderr)
@@ -108,7 +108,7 @@ test('installing again replaces the earlier install instead of doubling it', () 
   assert.deepEqual(tree(s.home), first)
   assert.equal(readJson(s.userRecord).length, 1)
   assert.deepEqual(s.calls(), [])
-  assert.equal(readJson(path.join(s.home, '.codex', 'hooks.json')).hooks.PreToolUse.length, 1)
+  assert.equal(readJson(path.join(s.home, '.codex', 'hooks.json')).hooks.PreToolUse.length, 2)
   assert.equal(fs.readFileSync(path.join(s.home, '.codex', 'AGENTS.md'), 'utf8').split('devflow:begin').length, 2)
 })
 

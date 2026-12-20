@@ -8,7 +8,8 @@ Set these in `/plugin`, under devflow, Configure options. Saying otherwise in yo
 
 | Setting | Default | What it does |
 |---|---|---|
-| Git safety hook | on | While a flow is running in the conversation, blocks `git push`, `reset --hard`, `clean -f`, `branch -D`, and commands that discard the whole working tree (`checkout .`, `restore .`, `checkout -f`, `switch --discard-changes`). The agent gives you the command to run instead. Conversations not on a flow aren't affected. |
+| Git safety hook | on | While a flow is running in the conversation, blocks a force push, a push to the default branch (and any push before your go), `reset --hard`, `clean -f`, `branch -D`, and commands that discard the whole working tree (`checkout .`, `restore .`, `checkout -f`, `switch --discard-changes`). The agent gives you the command to run instead. Conversations not on a flow aren't affected. |
+| Stop before changes | on | The agent shows what it will change and waits for you to reply `go` before it edits a file or commits. In Claude Code and Codex a hook holds this: before the go, edits outside `.devflow/` and prototypes are refused, and so are `git add`, `commit`, `push` and other git writes. Your go covers the rest of the work, including pushing the branch and opening the pull request. Off, or on Cursor and OpenCode: only the written rule asks the agent to wait. |
 | No code comments | on | The agent adds no comments or docstrings to code it writes or edits, unless you ask. It leaves existing comments alone unless a change makes them wrong. |
 | devflow baseline | on | Loads the baseline into every session, so plain requests are worked by its rules and steps. Off: only flows carry devflow's rules. |
 | Adversarial review | risky changes | When two fresh subagents try to break the change, keeping only findings a run proves: on risky changes (auth, permissions, payments, data migration or deletion, concurrency, public APIs), always, or never. |
@@ -21,7 +22,7 @@ Outside `/plugin`, put the same settings in a JSON file:
 - `~/.config/devflow/settings.json` for every project
 - `.devflow/settings.json` at the project's git root for one project
 
-The keys are `git_guard`, `no_comments` and `baseline` (`true` or `false`), `adversarial_review` (`risky changes`, `always` or `never`), `subagent_count` (a number), `subagent_model` (`auto` or a model name) and `tracker` (`auto`, `github`, `gitlab` or `files`). For example: `{"subagent_count": 5}`.
+The keys are `git_guard`, `stop_before_changes`, `no_comments` and `baseline` (`true` or `false`), `adversarial_review` (`risky changes`, `always` or `never`), `subagent_count` (a number), `subagent_model` (`auto` or a model name) and `tracker` (`auto`, `github`, `gitlab` or `files`). For example: `{"subagent_count": 5}`.
 
 The project file overrides the user file, except that it can't turn the git guard off, so a cloned repo can't disarm it. In Claude Code, the `/plugin` options override both. devflow skips a missing or unreadable file and any value it doesn't know. To see the result, ask the agent to run `devflow settings`. It also shows the fast and strong model `auto` uses on your agent.
 
@@ -49,13 +50,13 @@ The skills behind the steps are commands too. Run any of them by itself, with or
 
 ## What runs in the background
 
-devflow installs three hooks. All are small local scripts, listed in `plugin/hooks/hooks.json`.
+devflow installs three hooks. All are small local scripts, listed in `plugin/hooks/hooks.json`. The first runs before shell commands and, in Claude Code and Codex, before file edits too.
 
 | When | Script | What it does |
 |---|---|---|
-| Before each shell command | `devflow-guard.mjs` | Links the conversation to a flow when the command is a `devflow flow` command. Then, only in a conversation on a flow, the git safety hook. |
+| Before each shell command and file edit | `devflow-guard.mjs` | Links the conversation to a flow when the command is a `devflow flow` command, and marks a shown intent when it is `devflow intent`. Before your go, refuses edits and git writes in the project. Then, only in a conversation on a flow, the git safety hook. |
 | Session start, and after compaction | `devflow.mjs session` | Loads the devflow baseline and the no-comments rule, each if its setting is on. Then the flow the conversation is on, or one line when the project has unfinished flows. |
-| Each message you send | `devflow.mjs active` | Reminds the agent which flow and step the conversation is on. Prints nothing outside a flow. |
+| Each message you send | `devflow.mjs active` | When the message is `go` right after a shown intent, approves it for the conversation and its flow. Any other message closes a waiting intent. Then reminds the agent which flow and step the conversation is on. |
 
 ## Changing devflow
 
@@ -65,6 +66,7 @@ Each thing you might want to change lives in one place:
 |---|---|
 | The baseline rules | `plugin/baseline.md` |
 | The no-comments rule | `plugin/no-comments.md` |
+| The approval word | `APPROVAL` in `plugin/scripts/devflow-lib.mjs` |
 | Which git commands the guard blocks | `BLOCKED` in `plugin/scripts/devflow-guard.mjs`. Codex's rules file and every agent's written instructions are built from it. |
 | A setting's default | `DEFAULTS` in `plugin/scripts/devflow-lib.mjs`, and the same setting in `plugin/.claude-plugin/plugin.json` for `/plugin`. A test checks the two match. |
 | A flow's steps | `plugin/skills/start/flows/<flow>.md` |
@@ -98,3 +100,4 @@ devflow saves every flow in the project under `.devflow/flows/` (git-ignored): i
 - From 1.3.4 Feature has seven steps and Bug five. A flow saved with an older step number continues at the step with the same name or skill.
 - From 1.3.5 the baseline setting is called `baseline`. A value saved as `mode` still applies.
 - From 1.3.6 a plan lists what it leaves out under Not doing, and prove builds a verification skill only when you pull it in from there.
+- From 1.3.7 every change stops once: the agent shows an intent (Outcome, Changes, Decisions, Verification) and waits for you to reply `go`. Plain requests stop too, and the Bug flow always stops after Diagnose. Your go covers pushing the branch and opening the pull request. A flow approved before 1.3.7 shows its intent again before it changes more files.

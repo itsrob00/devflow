@@ -78,10 +78,14 @@ test('every flow has its plan, commit messages and pull request body written to 
   for (const flow of ['feature', 'bug']) assert.match(all[`start/flows/${flow}.md`], /commit messages and the pull request body, follows `write`/, flow)
 })
 
-test('each flow with a plan stops once for the go, and a small change needs no flow', () => {
+test('every flow stops once to show the intent, and a small change needs no flow but keeps the stop', () => {
   const all = texts()
-  assert.match(all['start/flows/feature.md'], /wait for the user's go/)
-  assert.match(all['start/flows/bug.md'], /only for a fix that is more than a small change/)
-  assert.match(all['start/SKILL.md'], /A small change needs no flow/)
+  const baseline = fs.readFileSync(new URL('../plugin/baseline.md', import.meta.url), 'utf8')
+  for (const heading of ['## Outcome', '## Changes', '## Decisions', '## Verification']) assert.match(baseline, new RegExp(heading), heading)
+  assert.match(baseline, /Reply go to build it\./)
+  assert.match(all['start/flows/feature.md'], /Show it as the intent and stop/)
+  assert.match(all['start/flows/bug.md'], /Then stop: show the cause and the fix as the intent/)
+  assert.match(all['start/SKILL.md'], /A small change needs no flow.*with the same stop/)
+  assert.match(all['plan/SKILL.md'], /Reply go to build it\./)
   assert.match(all['start/flows/feature.md'], /No pull request per ticket/)
 })

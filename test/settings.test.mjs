@@ -15,7 +15,7 @@ const bare = home => {
 const settings = (cwd, env) => execFileSync('node', [script, 'settings'], { cwd, env, encoding: 'utf8' })
 
 const out = ({ comments = 'on', auto = 'on', review = 'risky changes', count = 3, model = 'auto (simple tickets: claude-sonnet-5-5, complex tickets: claude-opus-5-5)', tracker = 'auto (from the git remote)' } = {}) =>
-  `git guard: on\nno code comments: ${comments}\ndevflow baseline: ${auto}\nadversarial review: ${review}\nsubagents at once: ${count}\nsubagent model: ${model}\nstrong model: claude-opus-5-5\ntracker: ${tracker}\n`
+  `git guard: on\nstop before changes: on\nno code comments: ${comments}\ndevflow baseline: ${auto}\nadversarial review: ${review}\nsubagents at once: ${count}\nsubagent model: ${model}\nstrong model: claude-opus-5-5\ntracker: ${tracker}\n`
 
 const fresh = () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'devflow-settings-'))
@@ -108,11 +108,11 @@ test('a repo cannot turn the git guard off, but the user file can, and the guard
     write(path.join(root, '.devflow', 'sessions', 's1'), 'cart\n')
     write(path.join(root, '.devflow', 'flows', 'cart', 'state.json'), JSON.stringify({ status: 'active' }))
   }
-  const push = cwd => execFileSync('node', [guard], { cwd: home, env: bare(home), encoding: 'utf8', input: JSON.stringify({ cwd, session_id: 's1', tool_name: 'Bash', tool_input: { command: 'git push' } }) })
+  const push = cwd => execFileSync('node', [guard], { cwd: home, env: { ...bare(home), DEVFLOW_STOP: 'off' }, encoding: 'utf8', input: JSON.stringify({ cwd, session_id: 's1', tool_name: 'Bash', tool_input: { command: 'git push' } }) })
   assert.equal(JSON.parse(push(sub)).hookSpecificOutput.permissionDecision, 'deny')
   write(path.join(project, '.devflow', 'settings.json'), JSON.stringify({ git_guard: false, no_comments: false }))
   assert.equal(JSON.parse(push(sub)).hookSpecificOutput.permissionDecision, 'deny')
-  assert.match(execFileSync('node', [script, 'settings'], { cwd: project, env: bare(home), encoding: 'utf8' }), /^git guard: on\nno code comments: off$/m)
+  assert.match(execFileSync('node', [script, 'settings'], { cwd: project, env: bare(home), encoding: 'utf8' }), /^git guard: on\nstop before changes: on\nno code comments: off$/m)
   assert.match(execFileSync('node', [script, 'settings'], { cwd: home, env: bare(home), encoding: 'utf8' }), /^no code comments: on$/m)
   write(path.join(home, '.config', 'devflow', 'settings.json'), JSON.stringify({ git_guard: false }))
   assert.equal(push(sub), '')

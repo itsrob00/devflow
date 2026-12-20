@@ -1,8 +1,8 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "devflow",
-  "version": "1.3.6",
-  "description": "Rob's development workflow: an always-on baseline of rules for plain requests, and two flows you start by command (feature and bug) that stop once to show the plan, then build, prove and ship. Includes a git safety hook.",
+  "version": "1.3.7",
+  "description": "Rob's development workflow: every change stops once to show what it will do, and your go covers the rest. Plain requests follow an always-on baseline; features and bugs run as flows that build, review, prove and ship. Includes a git safety hook.",
   "author": {
     "name": "Rob"
   },
@@ -19,6 +19,12 @@
       "type": "boolean",
       "title": "Git safety hook",
       "description": "Block git push, reset --hard, clean -f, branch -D, and commands that discard the whole working tree while a devflow flow is running. You run those yourself.",
+      "default": true
+    },
+    "stop_before_changes": {
+      "type": "boolean",
+      "title": "Stop before changes",
+      "description": "Claude shows what it will change and waits for you to reply go before it edits a file or commits. A hook holds this in Claude Code and Codex. Off: the hook stops holding it, and only the written rule asks Claude to wait.",
       "default": true
     },
     "no_comments": {
